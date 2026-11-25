@@ -14,6 +14,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HolidayCollage } from '@/components/holiday/HolidayArt';
+import { sans, serif } from '@/theme/type';
 import { colors, popupThemes, radii, spacing, typography } from '@/theme/tokens';
 
 import type { PopupConfig, PopupDismissOptions, PopupTheme } from './types';
@@ -156,9 +158,54 @@ export function Popup({ config, visible, exitTicket, onClose, onExited, onCta }:
       <GestureDetector gesture={pan}>
         <Animated.View
           collapsable={false}
-          style={[styles.card, { backgroundColor: theme.background }, cardStyle]}
+          style={[
+            styles.card,
+            config.variant === 'campaign' ? styles.campaignCard : { backgroundColor: theme.background },
+            cardStyle,
+          ]}
           testID="popup-card"
         >
+          {config.variant === 'campaign' ? (
+            <CampaignBody config={config} onClose={onClose} onCta={onCta} theme={theme} />
+          ) : (
+            <StandardBody
+              config={config}
+              cta={cta}
+              dismiss={dismiss}
+              imageFailed={imageFailed}
+              onClose={onClose}
+              onCta={onCta}
+              onImageError={() => setFailedId(config.id)}
+              theme={theme}
+            />
+          )}
+        </Animated.View>
+      </GestureDetector>
+    </View>
+  );
+}
+
+function StandardBody({
+  config,
+  theme,
+  dismiss,
+  cta,
+  imageFailed,
+  onClose,
+  onCta,
+  onImageError,
+}: {
+  config: PopupConfig;
+  theme: PopupTheme;
+  dismiss: PopupDismissOptions;
+  cta: PopupConfig['cta'];
+  imageFailed: boolean;
+  onClose: () => void;
+  onCta?: (action: string) => void;
+  onImageError: () => void;
+}) {
+  return (
+    <>
           <LinearGradient
             colors={[theme.accent, theme.ctaBackground]}
             end={{ x: 1, y: 0 }}
@@ -193,7 +240,7 @@ export function Popup({ config, visible, exitTicket, onClose, onExited, onCta }:
                 <Image
                   accessibilityLabel={config.image.alt}
                   contentFit="cover"
-                  onError={() => setFailedId(config.id)}
+                  onError={onImageError}
                   source={config.image.source}
                   style={styles.image}
                 />
@@ -222,9 +269,55 @@ export function Popup({ config, visible, exitTicket, onClose, onExited, onCta }:
           <Text style={[styles.hint, { color: theme.muted }]}>
             {dismiss.swipe ? 'Swipe down to close' : 'Swipe to close is off for this one'}
           </Text>
-        </Animated.View>
-      </GestureDetector>
-    </View>
+    </>
+  );
+}
+
+function CampaignBody({
+  config,
+  theme,
+  onClose,
+  onCta,
+}: {
+  config: PopupConfig;
+  theme: PopupTheme;
+  onClose: () => void;
+  onCta?: (action: string) => void;
+}) {
+  return (
+    <>
+      <View style={styles.campaignArt}>
+        {config.artwork === 'holiday-collage' ? <HolidayCollage /> : null}
+        <Pressable
+          accessibilityLabel="Close"
+          accessibilityRole="button"
+          hitSlop={10}
+          onPress={onClose}
+          style={styles.closeCircle}
+          testID="popup-close"
+        >
+          <Text style={styles.closeMark}>×</Text>
+        </Pressable>
+      </View>
+      <View style={styles.campaignCopy}>
+        <Text style={[styles.campaignTitle, { color: theme.foreground }]}>{config.title}</Text>
+        <Text style={[styles.campaignSubtitle, { color: theme.muted }]}>{config.body}</Text>
+        {config.cta ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onCta?.(config.cta?.action ?? '')}
+            style={({ pressed }) => [
+              styles.campaignCta,
+              { backgroundColor: theme.ctaBackground },
+              pressed && styles.pressed,
+            ]}
+            testID="popup-cta"
+          >
+            <Text style={[styles.campaignCtaLabel, { color: theme.ctaForeground }]}>{config.cta.label}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </>
   );
 }
 
@@ -248,6 +341,59 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     padding: spacing.lg,
     gap: spacing.md,
+  },
+  campaignCard: {
+    maxWidth: 326,
+    padding: 0,
+    gap: 0,
+    overflow: 'hidden',
+    backgroundColor: '#101624',
+    borderWidth: 1,
+    borderColor: '#2A3854',
+  },
+  campaignArt: {
+    minHeight: 196,
+  },
+  closeCircle: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(16, 22, 36, 0.72)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeMark: {
+    color: '#F6F1EA',
+    fontSize: 20,
+    lineHeight: 22,
+    marginTop: -1,
+  },
+  campaignCopy: {
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 20,
+    gap: 8,
+  },
+  campaignTitle: {
+    ...serif(24),
+    textAlign: 'center',
+  },
+  campaignSubtitle: {
+    ...sans('regular', 16),
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  campaignCta: {
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  campaignCtaLabel: {
+    ...sans('semibold', 16),
   },
   accent: {
     height: 6,

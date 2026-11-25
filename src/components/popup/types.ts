@@ -49,4 +49,11 @@ export type PopupConfig = {
   theme?: Partial<PopupTheme>;
   /** Omitted flags default to on. */
   dismiss?: Partial<PopupDismissOptions>;
+  /**
+   * `standard` is the original card. `campaign` is the landing layout:
+   * artwork on top, title, subtitle, capsule CTA, circular close.
+   */
+  variant?: 'standard' | 'campaign';
+  /** Built-in artwork id. Campaigns stay data; the popup maps the id to art. */
+  artwork?: 'holiday-collage';
 };

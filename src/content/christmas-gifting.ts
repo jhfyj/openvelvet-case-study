@@ -1,22 +1,25 @@
 import type { PopupConfig } from '@/components/popup/types';
 import { popupThemes } from '@/theme/tokens';
 
-import velvetGiftBox from '../../assets/placeholders/velvet-gift-box.png';
-
-/** First use case: a holiday velvet gift box. The unwrap action is only an id for now. */
+/** Landing campaign. Claim opens the holiday box. */
 export const christmasGifting: PopupConfig = {
   id: 'christmas-gifting',
-  title: 'A velvet box, tied for the holidays',
-  body: 'A sealed velvet box, wrapped for the season. Open it to reveal a real jewelry piece. Ship it home, or sell it back.',
-  image: {
-    source: velvetGiftBox,
-    alt: 'A closed velvet gift box with a gold ribbon',
-  },
+  title: 'New holiday boxes drop',
+  body: 'Our gift to you',
+  variant: 'campaign',
+  artwork: 'holiday-collage',
   cta: {
-    label: 'Unwrap the gift',
-    action: 'unwrap-gift',
+    label: 'Claim your free box',
+    action: 'claim-free-box',
   },
-  theme: { ...popupThemes.velvet },
+  theme: {
+    ...popupThemes.velvet,
+    background: '#101624',
+    foreground: '#F6F1EA',
+    muted: '#C6A36A',
+    ctaBackground: '#8E2436',
+    ctaForeground: '#F6F1EA',
+  },
   dismiss: {
     backdrop: true,
     closeButton: true,

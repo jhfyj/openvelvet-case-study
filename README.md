@@ -2,7 +2,7 @@
 
 Mobile case study for OpenVelvet, a designer-jewelry blind box. You open a digital velvet box, reveal a real jewelry piece, then ship it home or sell it back.
 
-The Boxes tab is a recreation of the home-screen reference: a dark navy layout, a swipeable velvet-box carousel, stats, a glassy buy button, and a floating tab bar. The popup is still the earlier stub. It opens from the bug button (Christmas gifting, then the vault campaign on the next press) and from “What’s inside?” (vault campaign).
+The Boxes tab is the home screen. Landing on it opens the holiday campaign popup (“New holiday boxes drop”). Claiming the box walks through a holiday scene, a jewelry picker, a note, a send date, and a confirmation. The bug button and “What’s inside?” still open the vault campaign, so the same popup can show a second config.
 
 ## Run
 
@@ -29,6 +29,7 @@ npm run typecheck
 ```
 src/app/_layout.tsx                 Root stack, gesture root, safe area
 src/app/index.tsx                   Boxes home screen
+src/app/holiday/                    Holiday box, gift picker, note, schedule, confirmation
 src/components/boxes/               Header, carousel, stats, buy button, tab bar, icons
 src/components/popup/Popup.tsx      Reusable popup. Motion and dismissal only.
 src/components/popup/types.ts       Popup config: title, body, image, CTA, theme, dismiss

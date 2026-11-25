@@ -7,6 +7,8 @@ import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { GiftFlowProvider } from '@/gift/GiftFlowContext';
+
 const screen = '#080C16';
 
 export default function RootLayout() {
@@ -22,12 +24,15 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <StatusBar style="light" />
         {fontsLoaded ? (
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: screen },
-            }}
-          />
+          <GiftFlowProvider>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: screen },
+                animation: 'slide_from_right',
+              }}
+            />
+          </GiftFlowProvider>
         ) : (
           <View style={styles.root} />
         )}

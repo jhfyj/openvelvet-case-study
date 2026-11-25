@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
+import { router, type Href } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   runOnJS,
@@ -43,8 +44,6 @@ const tabs = [
 
 type TabId = (typeof tabs)[number]['id'];
 
-const demoOrder: CampaignId[] = ['christmas-gifting', 'vault-arrival'];
-
 export function BoxesHome() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
@@ -54,11 +53,10 @@ export function BoxesHome() {
 
   const [tab, setTab] = useState<TabId>('boxes');
   const [tierIndex, setTierIndex] = useState(0);
-  const [demoCursor, setDemoCursor] = useState(0);
-  const [openId, setOpenId] = useState<CampaignId | null>(null);
-  const [mountedId, setMountedId] = useState<CampaignId | null>(null);
-  const session = useRef(0);
-  const [ticket, setTicket] = useState(0);
+  const [openId, setOpenId] = useState<CampaignId | null>('christmas-gifting');
+  const [mountedId, setMountedId] = useState<CampaignId | null>('christmas-gifting');
+  const session = useRef(1);
+  const [ticket, setTicket] = useState(1);
 
   const tier = tiers[tierIndex] ?? tiers[0];
   const mounted = mountedId ? campaigns[mountedId] : null;
@@ -71,11 +69,7 @@ export function BoxesHome() {
     setOpenId(id);
   };
 
-  const openFromBug = () => {
-    const id = demoOrder[demoCursor % demoOrder.length];
-    setDemoCursor((value) => value + 1);
-    openDemo(id);
-  };
+  const openFromBug = () => openDemo('vault-arrival');
 
   const requestClose = () => setOpenId(null);
 
@@ -116,6 +110,12 @@ export function BoxesHome() {
           exitTicket={ticket}
           key={ticket}
           onClose={requestClose}
+          onCta={(action) => {
+            if (action === 'claim-free-box') {
+              requestClose();
+              router.push('/holiday' as Href);
+            }
+          }}
           onExited={handleExited}
           visible={openId != null}
         />
