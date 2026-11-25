@@ -1,37 +1,33 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import { Image } from 'expo-image';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-/** Overflowing white ribbons on a crimson velvet box. */
+import { holidayBox } from '@/content/holiday-box';
+
+/** Cutout frame shared with the carousel tiers. */
+const ART_W = 727;
+const ART_H = 554;
+const ART_ASPECT = ART_H / ART_W;
+
+/**
+ * Design size of the holiday tableau. It is scaled to fit the scene so the
+ * box, ribbon, side presents, and ornaments stay fully on screen.
+ */
+const DESIGN_W = 360;
+const DESIGN_H = 400;
+const BOX_W = 188;
+
+/** Photographic red velvet box. The whole cutout is shown; nothing is cropped. */
 export function RibbonGift({ width = 220 }: { width?: number }) {
-  const height = width * 0.96;
   return (
-    <Svg width={width} height={height} viewBox="0 0 220 210">
-      <Path
-        d="M78 96 C48 128 28 168 42 198"
-        stroke="#F7F4EF"
-        strokeWidth="11"
-        fill="none"
-        strokeLinecap="round"
-      />
-      <Path
-        d="M142 96 C176 132 198 166 182 202"
-        stroke="#E7E1D8"
-        strokeWidth="11"
-        fill="none"
-        strokeLinecap="round"
-      />
-      <Rect x="48" y="92" width="124" height="92" rx="10" fill="#6E1828" />
-      <Path d="M48 108 H172 V122 H48 Z" fill="#8E2436" />
-      <Rect x="40" y="78" width="140" height="26" rx="8" fill="#A42E44" />
-      <Rect x="100" y="78" width="22" height="106" fill="#F6F3EE" />
-      <Rect x="40" y="86" width="140" height="16" fill="#F6F3EE" />
-      <Ellipse cx="78" cy="70" rx="32" ry="18" fill="#F7F4EF" />
-      <Ellipse cx="142" cy="68" rx="32" ry="18" fill="#EFE8DF" />
-      <Ellipse cx="58" cy="54" rx="20" ry="11" fill="#FFFcf7" />
-      <Ellipse cx="166" cy="50" rx="18" ry="10" fill="#F4EEE6" />
-      <Circle cx="110" cy="74" r="11" fill="#E4DCD2" />
-      <Circle cx="110" cy="74" r="5" fill="#F8F5F0" />
-    </Svg>
+    <Image
+      accessibilityIgnoresInvertColors
+      accessibilityLabel="Red velvet holiday box tied with a white satin ribbon"
+      contentFit="contain"
+      source={holidayBox.image}
+      style={{ width, height: width * ART_ASPECT }}
+    />
   );
 }
 
@@ -45,7 +41,7 @@ function Bauble({ cx, cy, r, color }: { cx: number; cy: number; r: number; color
   );
 }
 
-/** Popup collage: a scatter of pieces around the holiday box. */
+/** Popup collage: pieces around the holiday box, inset so the card radius cannot crop them. */
 export function HolidayCollage() {
   return (
     <View style={styles.collage}>
@@ -56,7 +52,7 @@ export function HolidayCollage() {
         <MiniJewel kind="drop" />
       </View>
       <View style={styles.heroTile}>
-        <RibbonGift width={118} />
+        <RibbonGift width={164} />
       </View>
       <View style={[styles.tile, styles.tileFrontLeft]}>
         <MiniJewel kind="pearl" />
@@ -102,35 +98,97 @@ function MiniJewel({ kind }: { kind: 'ring' | 'drop' | 'pearl' | 'cuff' }) {
   );
 }
 
-/** Full holiday scene: cloth, presents, ornaments, and the ribbon box. */
-export function HolidayScene() {
+function Ornaments({ scale }: { scale: number }) {
   return (
-    <View style={styles.scene}>
-      <View style={styles.stage}>
-      <View style={styles.presentLeft} />
-      <View style={styles.presentRight} />
-      <View style={styles.cloth}>
-        <View style={styles.clothStripe} />
-        <View style={[styles.clothStripe, styles.clothStripeGold]} />
-      </View>
-      <Svg style={styles.ornaments} viewBox="0 0 360 280" pointerEvents="none">
-        <Bauble cx={36} cy={70} r={18} color="#8E2436" />
-        <Bauble cx={18} cy={120} r={12} color="#C6A36A" />
-        <Path d="M8 150 C20 120 34 130 40 150 C28 148 16 156 8 150 Z" fill="#1E4A34" />
-        <Bauble cx={328} cy={64} r={16} color="#1E4A34" />
-        <Bauble cx={346} cy={118} r={11} color="#F4F1EA" />
-      </Svg>
-      <View style={styles.boxWrap}>
-        <RibbonGift width={230} />
-      </View>
-      </View>
+    <Svg
+      width={DESIGN_W * scale}
+      height={156 * scale}
+      viewBox="0 0 360 156"
+      style={styles.ornaments}
+    >
+      <Bauble cx={54} cy={44} r={16} color="#8E2436" />
+      <Bauble cx={36} cy={98} r={11} color="#C6A36A" />
+      <Path d="M26 124 C38 98 52 106 58 128 C46 126 34 134 26 124 Z" fill="#1E4A34" />
+      <Bauble cx={306} cy={40} r={15} color="#1E4A34" />
+      <Bauble cx={324} cy={96} r={10} color="#F4F1EA" />
+    </Svg>
+  );
+}
+
+/** Full holiday scene. Scales as one piece so a short window cannot crop it. */
+export function HolidayScene() {
+  const [frame, setFrame] = useState({ width: 0, height: 0 });
+  const scale =
+    frame.width > 0 && frame.height > 0
+      ? Math.min(frame.width / DESIGN_W, Math.max(0, frame.height - 20) / DESIGN_H)
+      : 0;
+  const s = (value: number) => value * scale;
+
+  return (
+    <View
+      style={styles.scene}
+      onLayout={(event) => {
+        const width = Math.round(event.nativeEvent.layout.width);
+        const height = Math.round(event.nativeEvent.layout.height);
+        setFrame((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+      }}
+    >
+      {scale > 0 ? (
+        <View style={{ width: s(DESIGN_W), height: s(DESIGN_H) }}>
+          <Ornaments scale={scale} />
+          <View
+            style={[
+              styles.presentLeft,
+              {
+                left: s(16),
+                bottom: s(78),
+                width: s(64),
+                height: s(52),
+                borderRadius: s(6),
+                borderTopWidth: Math.max(2, s(10)),
+              },
+            ]}
+          />
+          <View
+            style={[
+              styles.presentRight,
+              {
+                right: s(16),
+                bottom: s(84),
+                width: s(68),
+                height: s(54),
+                borderRadius: s(6),
+                borderLeftWidth: Math.max(2, s(10)),
+              },
+            ]}
+          />
+          <View
+            style={[
+              styles.cloth,
+              { height: s(100), borderTopLeftRadius: s(28), borderTopRightRadius: s(28) },
+            ]}
+          >
+            <View style={[styles.clothStripe, { top: s(30), height: Math.max(2, s(8)) }]} />
+            <View
+              style={[
+                styles.clothStripe,
+                styles.clothStripeGold,
+                { top: s(46), height: Math.max(1, s(3)) },
+              ]}
+            />
+          </View>
+          <View style={[styles.boxWrap, { left: s((DESIGN_W - BOX_W) / 2), bottom: s(64) }]}>
+            <RibbonGift width={s(BOX_W)} />
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   collage: {
-    height: 196,
+    height: 240,
     backgroundColor: '#10182A',
     alignItems: 'center',
     justifyContent: 'center',
@@ -150,39 +208,32 @@ const styles = StyleSheet.create({
     borderColor: '#2C3A56',
   },
   tileBackLeft: {
-    left: 18,
-    top: 22,
+    left: 22,
+    top: 20,
     transform: [{ rotate: '-8deg' }],
   },
   tileBackRight: {
-    right: 22,
-    top: 28,
+    right: 24,
+    top: 44,
     width: 46,
     height: 46,
     transform: [{ rotate: '10deg' }],
   },
   tileFrontLeft: {
     left: 28,
-    bottom: 16,
+    bottom: 18,
     transform: [{ rotate: '7deg' }],
   },
   tileFrontRight: {
-    right: 16,
-    bottom: 22,
-    width: 70,
-    height: 70,
+    right: 22,
+    bottom: 20,
+    width: 64,
+    height: 64,
     transform: [{ rotate: '-9deg' }],
   },
   scene: {
     flex: 1,
-    minHeight: 280,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
-  stage: {
-    width: '100%',
-    height: 360,
-    justifyContent: 'flex-end',
     alignItems: 'center',
   },
   cloth: {
@@ -190,54 +241,41 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: 92,
     backgroundColor: '#143528',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
     overflow: 'hidden',
   },
   clothStripe: {
     position: 'absolute',
     left: 0,
     right: 0,
-    top: 28,
+    top: 30,
     height: 8,
     backgroundColor: '#8E2436',
   },
   clothStripeGold: {
-    top: 44,
+    top: 46,
     height: 3,
     backgroundColor: '#C6A36A',
   },
   presentLeft: {
     position: 'absolute',
-    left: 18,
-    bottom: 70,
-    width: 72,
-    height: 58,
     backgroundColor: '#F4EFE6',
-    borderRadius: 6,
-    transform: [{ rotate: '-8deg' }],
-    borderTopWidth: 10,
+    transform: [{ rotate: '-7deg' }],
     borderTopColor: '#8E2436',
   },
   presentRight: {
     position: 'absolute',
-    right: 12,
-    bottom: 78,
-    width: 84,
-    height: 64,
     backgroundColor: '#1E4A34',
-    borderRadius: 6,
-    transform: [{ rotate: '12deg' }],
-    borderLeftWidth: 10,
+    transform: [{ rotate: '8deg' }],
     borderLeftColor: '#C6A36A',
   },
   ornaments: {
-    ...StyleSheet.absoluteFill,
+    position: 'absolute',
+    left: 0,
+    top: 0,
   },
   boxWrap: {
-    marginBottom: 28,
+    position: 'absolute',
     zIndex: 2,
   },
 });

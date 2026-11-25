@@ -15,9 +15,11 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
+import { Snow } from '@/components/holiday/Snow';
 import { Popup } from '@/components/popup';
 import { campaigns, type CampaignId } from '@/content';
-import { formatDollars, tiers, type BoxTier } from '@/content/tiers';
+import { holidayBox } from '@/content/holiday-box';
+import { formatDollars, landingTierIndex, tiers, type BoxTier } from '@/content/tiers';
 import { sans, serif } from '@/theme/type';
 
 import {
@@ -52,7 +54,7 @@ export function BoxesHome() {
   const bottomBand = Math.max(insets.bottom, 21);
 
   const [tab, setTab] = useState<TabId>('boxes');
-  const [tierIndex, setTierIndex] = useState(0);
+  const [tierIndex, setTierIndex] = useState(landingTierIndex);
   const [openId, setOpenId] = useState<CampaignId | null>('christmas-gifting');
   const [mountedId, setMountedId] = useState<CampaignId | null>('christmas-gifting');
   const session = useRef(1);
@@ -183,7 +185,13 @@ function BoxesBody({
           <Text style={styles.insideText}>What’s inside?</Text>
         </Pressable>
         <Stats tier={tier} />
-        <BuyRow price={tier.price} onBug={onBug} />
+        <BuyRow
+          onBug={onBug}
+          onBuy={
+            tier.id === holidayBox.id ? () => router.push('/holiday' as Href) : undefined
+          }
+          price={tier.price}
+        />
       </View>
     </View>
   );
@@ -203,11 +211,20 @@ function Hero({
   const boxHeight = boxWidth * (554 / 727);
   const stride = boxWidth + 38 * scale;
   const sideInset = (frameWidth - boxWidth) / 2;
-  const scrollX = useSharedValue(0);
-  const lastIndex = useSharedValue(0);
+  const scrollX = useSharedValue(landingTierIndex * stride);
+  const lastIndex = useSharedValue(landingTierIndex);
   const listRef = useAnimatedRef<Animated.ScrollView>();
   const drag = useRef({ x: 0, scroll: 0, active: false });
   const [heroHeight, setHeroHeight] = useState(280);
+
+  const didLand = useRef(false);
+  const landOnEssential = () => {
+    if (didLand.current) return;
+    didLand.current = true;
+    const x = landingTierIndex * stride;
+    scrollTo(listRef, x, 0, false);
+    requestAnimationFrame(() => scrollTo(listRef, x, 0, false));
+  };
 
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -225,7 +242,12 @@ function Hero({
       style={styles.hero}
       onLayout={(event) => setHeroHeight(event.nativeEvent.layout.height)}
     >
-      <Halo width={frameWidth} height={heroHeight} />
+      <Halo width={frameWidth} height={heroHeight} sparkles={tiers[tierIndex]?.id !== holidayBox.id} />
+      {tiers[tierIndex]?.id === holidayBox.id ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.snowClip]}>
+          <Snow count={16} />
+        </View>
+      ) : null}
       <Animated.ScrollView
         ref={listRef}
         horizontal
@@ -233,6 +255,8 @@ function Hero({
         disableIntervalMomentum
         onScroll={onScroll}
         scrollEventThrottle={16}
+        contentOffset={{ x: landingTierIndex * stride, y: 0 }}
+        onLayout={landOnEssential}
         showsHorizontalScrollIndicator={false}
         snapToAlignment="start"
         snapToInterval={stride}
@@ -313,7 +337,7 @@ function TierSlide({
   );
 }
 
-function Halo({ width, height }: { width: number; height: number }) {
+function Halo({ width, height, sparkles }: { width: number; height: number; sparkles: boolean }) {
   return (
     <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
       <Defs>
@@ -326,12 +350,16 @@ function Halo({ width, height }: { width: number; height: number }) {
         </RadialGradient>
       </Defs>
       <Ellipse cx={width * 0.5} cy={height * 0.58} rx={width * 0.52} ry={height * 0.4} fill="url(#halo)" />
-      <Circle cx={width * 0.535} cy={height * 0.08} r={3.5} fill="#F7FBFF" opacity={0.95} />
-      <Circle cx={width * 0.535} cy={height * 0.08} r={10} fill="#D5E4FF" opacity={0.4} />
-      <Circle cx={width * 0.07} cy={height * 0.2} r={1.8} fill="#B7C9EE" />
-      <Circle cx={width * 0.86} cy={height * 0.18} r={2} fill="#D5E2F8" />
-      <Circle cx={width * 0.8} cy={height * 0.28} r={1.4} fill="#8FA6D0" />
-      <Circle cx={width * 0.64} cy={height * 0.08} r={1.3} fill="#E7F0FF" />
+      {sparkles ? (
+        <>
+          <Circle cx={width * 0.535} cy={height * 0.08} r={3.5} fill="#F7FBFF" opacity={0.95} />
+          <Circle cx={width * 0.535} cy={height * 0.08} r={10} fill="#D5E4FF" opacity={0.4} />
+          <Circle cx={width * 0.07} cy={height * 0.2} r={1.8} fill="#B7C9EE" />
+          <Circle cx={width * 0.86} cy={height * 0.18} r={2} fill="#D5E2F8" />
+          <Circle cx={width * 0.8} cy={height * 0.28} r={1.4} fill="#8FA6D0" />
+          <Circle cx={width * 0.64} cy={height * 0.08} r={1.3} fill="#E7F0FF" />
+        </>
+      ) : null}
     </Svg>
   );
 }
@@ -372,11 +400,20 @@ function Stats({ tier }: { tier: BoxTier }) {
   );
 }
 
-function BuyRow({ price, onBug }: { price: number; onBug: () => void }) {
+function BuyRow({
+  price,
+  onBug,
+  onBuy,
+}: {
+  price: number;
+  onBug: () => void;
+  onBuy?: () => void;
+}) {
   return (
     <View style={styles.buyRow}>
       <Pressable
         accessibilityRole="button"
+        onPress={onBuy}
         style={({ pressed }) => [styles.buyPress, pressed && styles.buyPressed]}
         testID="buy-button"
       >
@@ -520,8 +557,12 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 220,
   },
+  snowClip: {
+    overflow: 'hidden',
+  },
   carousel: {
     flex: 1,
+    zIndex: 2,
   },
   slide: {
     justifyContent: 'center',

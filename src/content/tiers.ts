@@ -4,6 +4,8 @@ import atelier from '../../assets/home/box-atelier.png';
 import maison from '../../assets/home/box-maison.png';
 import heirloom from '../../assets/home/box-heirloom.png';
 
+import { holidayBox } from './holiday-box';
+
 export type BoxTier = {
   id: string;
   name: string;
@@ -14,13 +16,23 @@ export type BoxTier = {
   bestThisWeek: number;
   image: number;
   /**
-   * Only Essential is in the reference. The other tiers are stand-ins so the
+   * Essential and Holiday Box are real tiers. The others are stand-ins so the
    * carousel, dots, and stats can move. Their names, prices, and colors are not final.
    */
   placeholder: boolean;
 };
 
 export const tiers: BoxTier[] = [
+  {
+    id: holidayBox.id,
+    name: holidayBox.name,
+    price: holidayBox.price,
+    minValue: holidayBox.minValue,
+    maxValue: holidayBox.maxValue,
+    bestThisWeek: holidayBox.bestThisWeek,
+    image: holidayBox.image,
+    placeholder: false,
+  },
   {
     id: 'essential',
     name: 'Essential',
@@ -72,6 +84,12 @@ export const tiers: BoxTier[] = [
     placeholder: true,
   },
 ];
+
+/** Essential is the slide on launch. Holiday Box is the item directly to its left. */
+export const landingTierIndex = Math.max(
+  0,
+  tiers.findIndex((tier) => tier.id === 'essential'),
+);
 
 export function formatDollars(value: number): string {
   return `$${value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
