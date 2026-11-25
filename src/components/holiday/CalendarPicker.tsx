@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   monthChevron: {
-    color: '#F6F1EA',
+    color: '#FFFFFF',
     fontSize: 24,
   },
   monthLabel: {
@@ -137,11 +137,11 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   cellSelected: {
-    backgroundColor: '#8E2436',
+    backgroundColor: '#3A5584',
   },
   cellText: {
     ...sans('regular', 14),
-    color: '#F6F1EA',
+    color: '#FFFFFF',
   },
   cellTextSelected: {
     color: '#FFFFFF',

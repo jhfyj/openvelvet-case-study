@@ -1,40 +1,34 @@
 /**
- * Placeholder brand tokens for OpenVelvet.
- * Swap these for the real palette and type once they are decided.
- * Nothing here is final.
+ * Shared tokens for OpenVelvet. Colors come from the brand palette in ./velvet.ts,
+ * which was sampled from the real Boxes screen. Swap values there, not here.
  */
+import { velvet } from './velvet';
 
 export const colors = {
-  velvet: '#4A1228',
-  velvetDeep: '#2C0B18',
-  gold: '#B9925A',
-  goldSoft: '#E4D2B0',
-  cream: '#F7F1EA',
-  ivory: '#FFFBF7',
-  ink: '#1C1416',
-  muted: '#7A656A',
-  line: '#E6D9D2',
-  overlay: 'rgba(28, 20, 22, 0.56)',
+  ink: velvet.ink,
+  surface: velvet.surface,
+  surfaceRaised: velvet.surfaceRaised,
+  chip: velvet.chip,
+  line: velvet.surfaceBorder,
+  text: velvet.text,
+  label: velvet.label,
+  muted: velvet.muted,
+  accent: velvet.accent,
+  overlay: velvet.scrim,
 } as const;
 
 export const typography = {
-  family: {
-    /** Placeholder serif. Replace with the brand display face. */
-    display: 'Georgia',
-    /** Placeholder. `undefined` uses the platform sans. */
-    body: undefined,
-  },
   size: {
     display: 34,
-    title: 26,
+    title: 28,
     body: 16,
     label: 15,
     caption: 13,
   },
   lineHeight: {
     display: 40,
-    title: 32,
-    body: 23,
+    title: 34,
+    body: 22,
     label: 20,
     caption: 18,
   },
@@ -51,26 +45,29 @@ export const spacing = {
 export const radii = {
   sm: 8,
   md: 16,
-  lg: 24,
+  lg: 28,
   pill: 999,
 } as const;
 
-/** Two starter popup themes. Campaigns pick one, or pass their own overrides. */
+/**
+ * Popup themes. `midnight` is the app's own look. `frost` keeps the same layout
+ * but cools the rim light, for campaigns that want a lighter, wintry feel.
+ */
 export const popupThemes = {
-  ivory: {
-    background: colors.ivory,
-    foreground: colors.ink,
-    muted: colors.muted,
-    accent: colors.velvet,
-    ctaBackground: colors.velvet,
-    ctaForeground: colors.cream,
+  midnight: {
+    background: '#0B1122',
+    foreground: velvet.text,
+    muted: velvet.label,
+    accent: velvet.ring,
+    ctaBackground: velvet.chip,
+    ctaForeground: velvet.text,
   },
-  velvet: {
-    background: colors.velvet,
-    foreground: colors.cream,
-    muted: colors.goldSoft,
-    accent: colors.gold,
-    ctaBackground: colors.gold,
-    ctaForeground: colors.velvetDeep,
+  frost: {
+    background: '#0B1426',
+    foreground: velvet.text,
+    muted: '#CFD8EA',
+    accent: '#DDEBFF',
+    ctaBackground: velvet.chip,
+    ctaForeground: velvet.text,
   },
 } as const;

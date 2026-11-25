@@ -22,7 +22,7 @@ export default function GiftDetailsScreen() {
 
   if (!flow.selected) {
     return (
-      <PhoneFrame testID="gift-details">
+      <PhoneFrame glow={false} testID="gift-details">
         <ScreenHeader title="Gift" onBack={() => router.back()} />
         <Text style={styles.missing}>Choose a piece first.</Text>
       </PhoneFrame>
@@ -50,7 +50,7 @@ export default function GiftDetailsScreen() {
   };
 
   return (
-    <PhoneFrame testID="gift-details">
+    <PhoneFrame glow={false} testID="gift-details">
       <ScreenHeader title="Your gift" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.giftCard}>
@@ -168,16 +168,16 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   giftCard: {
-    backgroundColor: '#121826',
+    backgroundColor: '#17213B',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#243049',
+    borderColor: '#24314F',
     padding: 18,
     gap: 6,
   },
   kicker: {
     ...sans('medium', 12),
-    color: '#C6A36A',
+    color: '#B8C5E6',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -187,17 +187,17 @@ const styles = StyleSheet.create({
   },
   detail: {
     ...sans('regular', 15),
-    color: '#E6E1D8',
+    color: '#E6EAF2',
   },
   metal: {
     ...sans('regular', 13),
     color: '#8EA0BE',
   },
   row: {
-    backgroundColor: '#121826',
+    backgroundColor: '#17213B',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#243049',
+    borderColor: '#24314F',
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
@@ -223,14 +223,14 @@ const styles = StyleSheet.create({
   },
   keepLabel: {
     ...sans('medium', 15),
-    color: '#C6A36A',
+    color: '#B8C5E6',
   },
   input: {
     minHeight: 140,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#2C3A56',
-    backgroundColor: '#0C121E',
+    borderColor: '#2D3C64',
+    backgroundColor: '#0E1528',
     color: '#FFFFFF',
     padding: 14,
     textAlignVertical: 'top',
@@ -250,10 +250,10 @@ const styles = StyleSheet.create({
   },
   stepper: {
     flex: 1,
-    backgroundColor: '#0C121E',
+    backgroundColor: '#0E1528',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#2C3A56',
+    borderColor: '#2D3C64',
     paddingVertical: 10,
     alignItems: 'center',
   },

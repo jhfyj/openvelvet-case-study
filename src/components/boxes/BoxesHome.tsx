@@ -13,14 +13,16 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
+import { ChipButton, CircleButton, GlossyButton, Hairline } from '@/components/brand/Controls';
+import { VelvetHalo } from '@/components/brand/VelvetHalo';
 import { Snow } from '@/components/holiday/Snow';
 import { Popup } from '@/components/popup';
 import { campaigns, type CampaignId } from '@/content';
 import { holidayBox } from '@/content/holiday-box';
 import { formatDollars, landingTierIndex, tiers, type BoxTier } from '@/content/tiers';
 import { sans, serif } from '@/theme/type';
+import { screenGradient, velvet } from '@/theme/velvet';
 
 import {
   BoxesIcon,
@@ -32,10 +34,35 @@ import {
   ShowroomIcon,
 } from './icons';
 
-const BG = '#080C16';
+const BG = velvet.ink;
 const FRAME = 393;
 /** Reference frame includes a status bar. On web, reserve that band so 393×852 matches. */
 const WEB_STATUS_BAND = 54;
+
+/** Box art width at 393 wide. The cutout is 727x554 with a thin transparent margin. */
+const BOX_W = 250;
+/** The art sits this far above the hero's center in the screenshot. */
+const BOX_LIFT = 9.5;
+const BOX_ASPECT = 554 / 727;
+/** Light rim under the box, measured from the screenshot (center sits 45pt above the art's bottom). */
+const RING = { rx: 146, ry: 59, aboveBoxBottom: 41 };
+/** Orb and sparkles. x is from the left edge, dy from the top of the box art. */
+const ORB = { x: 210, dy: -24 };
+const SPARKLES: { x: number; dy: number; r: number; opacity?: number }[] = [
+  { x: 21, dy: -64, r: 1.6 },
+  { x: 104, dy: -18, r: 1.1, opacity: 0.5 },
+  { x: 336, dy: -31, r: 1.5 },
+  { x: 337, dy: -12, r: 1.2, opacity: 0.7 },
+  { x: 338, dy: 19, r: 1.3, opacity: 0.8 },
+  { x: 21, dy: 180, r: 1.3, opacity: 0.55 },
+];
+
+/** On web, ?popup=0 opens the home screen without the campaign, for side-by-side checks. */
+const startsWithPopup = !(
+  Platform.OS === 'web' &&
+  typeof window !== 'undefined' &&
+  /[?&]popup=0/.test(window.location?.search ?? '')
+);
 
 const tabs = [
   { id: 'boxes', label: 'Boxes', Icon: BoxesIcon },
@@ -55,8 +82,8 @@ export function BoxesHome() {
 
   const [tab, setTab] = useState<TabId>('boxes');
   const [tierIndex, setTierIndex] = useState(landingTierIndex);
-  const [openId, setOpenId] = useState<CampaignId | null>('christmas-gifting');
-  const [mountedId, setMountedId] = useState<CampaignId | null>('christmas-gifting');
+  const [openId, setOpenId] = useState<CampaignId | null>(startsWithPopup ? 'christmas-gifting' : null);
+  const [mountedId, setMountedId] = useState<CampaignId | null>(startsWithPopup ? 'christmas-gifting' : null);
   const session = useRef(1);
   const [ticket, setTicket] = useState(1);
 
@@ -84,8 +111,8 @@ export function BoxesHome() {
     <View style={styles.screen}>
       <View style={[styles.frame, { width: frameWidth }]}>
         <LinearGradient
-          colors={['#0A0E1A', '#0D1525', '#141F33', '#20304B', '#364F7B', '#172237', '#080C16', '#080C16']}
-          locations={[0, 0.16, 0.23, 0.31, 0.4, 0.5, 0.59, 1]}
+          colors={[...screenGradient.colors]}
+          locations={[...screenGradient.locations]}
           style={StyleSheet.absoluteFill}
         />
         <View style={{ height: topBand }} />
@@ -117,6 +144,9 @@ export function BoxesHome() {
               requestClose();
               router.push('/holiday' as Href);
             }
+            if (action === 'open-box') {
+              requestClose();
+            }
           }}
           onExited={handleExited}
           visible={openId != null}
@@ -142,13 +172,9 @@ function Header() {
             <GlossyPlus />
           </Pressable>
         </View>
-        <Pressable
-          accessibilityLabel="Profile"
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}
-        >
-          <PersonIcon />
-        </Pressable>
+        <CircleButton label="Profile" size={34}>
+          <PersonIcon size={19} color="#FFFFFF" />
+        </CircleButton>
       </View>
     </View>
   );
@@ -176,20 +202,11 @@ function BoxesBody({
         <Dots count={tiers.length} index={tierIndex} />
         <Text style={styles.title}>{tier.name}</Text>
         {tier.placeholder ? <Text style={styles.placeholderTag}>Placeholder tier</Text> : null}
-        <Pressable
-          accessibilityRole="button"
-          onPress={onInside}
-          style={({ pressed }) => [styles.inside, pressed && styles.pressed]}
-          testID="whats-inside"
-        >
-          <Text style={styles.insideText}>What’s inside?</Text>
-        </Pressable>
+        <ChipButton label="What’s inside?" onPress={onInside} style={styles.inside} testID="whats-inside" />
         <Stats tier={tier} />
         <BuyRow
           onBug={onBug}
-          onBuy={
-            tier.id === holidayBox.id ? () => router.push('/holiday' as Href) : undefined
-          }
+          onBuy={tier.id === holidayBox.id ? () => router.push('/holiday' as Href) : undefined}
           price={tier.price}
         />
       </View>
@@ -207,15 +224,15 @@ function Hero({
   onTierIndex: (index: number) => void;
 }) {
   const scale = frameWidth / FRAME;
-  const boxWidth = 246 * scale;
-  const boxHeight = boxWidth * (554 / 727);
-  const stride = boxWidth + 38 * scale;
+  const boxWidth = BOX_W * scale;
+  const boxHeight = boxWidth * BOX_ASPECT;
+  const stride = boxWidth + 34 * scale;
   const sideInset = (frameWidth - boxWidth) / 2;
   const scrollX = useSharedValue(landingTierIndex * stride);
   const lastIndex = useSharedValue(landingTierIndex);
   const listRef = useAnimatedRef<Animated.ScrollView>();
   const drag = useRef({ x: 0, scroll: 0, active: false });
-  const [heroHeight, setHeroHeight] = useState(280);
+  const [heroHeight, setHeroHeight] = useState(0);
 
   const didLand = useRef(false);
   const landOnEssential = () => {
@@ -237,13 +254,35 @@ function Hero({
     },
   });
 
+  const isHoliday = tiers[tierIndex]?.id === holidayBox.id;
+  // The art is centered in the hero. The light is drawn in a box-centered layer
+  // with room above and below, so it lines up with the art at any hero height.
+  const pad = 150 * scale;
+  const lightHeight = boxHeight + pad * 2;
+  const boxTop = pad;
+  const boxBottom = pad + boxHeight;
+
   return (
-    <View
-      style={styles.hero}
-      onLayout={(event) => setHeroHeight(event.nativeEvent.layout.height)}
-    >
-      <Halo width={frameWidth} height={heroHeight} sparkles={tiers[tierIndex]?.id !== holidayBox.id} />
-      {tiers[tierIndex]?.id === holidayBox.id ? (
+    <View style={styles.hero} onLayout={(event) => setHeroHeight(event.nativeEvent.layout.height)}>
+      <View pointerEvents="none" style={[styles.lightLayer, { paddingBottom: BOX_LIFT * 2 * scale }]}>
+        <View style={{ width: frameWidth, height: lightHeight }}>
+      <VelvetHalo
+        width={frameWidth}
+        height={lightHeight}
+        cx={frameWidth / 2}
+        cy={boxBottom - RING.aboveBoxBottom * scale}
+        rx={RING.rx * scale}
+        ry={RING.ry * scale}
+        orb={isHoliday ? undefined : { x: ORB.x * scale, y: boxTop + ORB.dy * scale }}
+        sparkles={
+          isHoliday
+            ? []
+            : SPARKLES.map((s) => ({ x: s.x * scale, y: boxTop + s.dy * scale, r: s.r, opacity: s.opacity }))
+        }
+      />
+        </View>
+      </View>
+      {isHoliday ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.snowClip]}>
           <Snow count={16} />
         </View>
@@ -289,6 +328,8 @@ function Hero({
             key={item.id}
             boxHeight={boxHeight}
             boxWidth={boxWidth}
+            slideHeight={heroHeight || boxHeight}
+            lift={BOX_LIFT * scale}
             index={index}
             scrollX={scrollX}
             stride={stride}
@@ -307,6 +348,8 @@ function TierSlide({
   stride,
   boxWidth,
   boxHeight,
+  slideHeight,
+  lift,
 }: {
   tier: BoxTier;
   index: number;
@@ -314,17 +357,19 @@ function TierSlide({
   stride: number;
   boxWidth: number;
   boxHeight: number;
+  slideHeight: number;
+  lift: number;
 }) {
   const style = useAnimatedStyle(() => {
     const distance = Math.min(1, Math.abs(scrollX.value / stride - index));
     return {
-      opacity: 1 - distance * 0.34,
+      opacity: 1 - distance * 0.3,
       transform: [{ scale: 1 - distance * 0.06 }],
     };
   });
 
   return (
-    <View style={[styles.slide, { width: stride, height: boxHeight + 24 }]}>
+    <View style={[styles.slide, { width: stride, height: slideHeight, paddingBottom: lift * 2 }]}>
       <Animated.View style={style}>
         <Image
           accessibilityLabel={tier.placeholder ? `${tier.name} placeholder box` : `${tier.name} velvet box`}
@@ -337,41 +382,11 @@ function TierSlide({
   );
 }
 
-function Halo({ width, height, sparkles }: { width: number; height: number; sparkles: boolean }) {
-  return (
-    <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Defs>
-        <RadialGradient id="halo" cx="50%" cy="58%" rx="50%" ry="42%">
-          <Stop offset="0" stopColor="#E7F1FF" stopOpacity="1" />
-          <Stop offset="0.18" stopColor="#B7CEF4" stopOpacity="0.9" />
-          <Stop offset="0.42" stopColor="#7E9ED4" stopOpacity="0.55" />
-          <Stop offset="0.7" stopColor="#3C5688" stopOpacity="0.22" />
-          <Stop offset="1" stopColor="#364F7B" stopOpacity="0" />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx={width * 0.5} cy={height * 0.58} rx={width * 0.52} ry={height * 0.4} fill="url(#halo)" />
-      {sparkles ? (
-        <>
-          <Circle cx={width * 0.535} cy={height * 0.08} r={3.5} fill="#F7FBFF" opacity={0.95} />
-          <Circle cx={width * 0.535} cy={height * 0.08} r={10} fill="#D5E4FF" opacity={0.4} />
-          <Circle cx={width * 0.07} cy={height * 0.2} r={1.8} fill="#B7C9EE" />
-          <Circle cx={width * 0.86} cy={height * 0.18} r={2} fill="#D5E2F8" />
-          <Circle cx={width * 0.8} cy={height * 0.28} r={1.4} fill="#8FA6D0" />
-          <Circle cx={width * 0.64} cy={height * 0.08} r={1.3} fill="#E7F0FF" />
-        </>
-      ) : null}
-    </Svg>
-  );
-}
-
 function Dots({ count, index }: { count: number; index: number }) {
   return (
     <View style={styles.dots}>
       {Array.from({ length: count }, (_, dot) => (
-        <View
-          key={dot}
-          style={[styles.dot, dot === index ? styles.dotActive : styles.dotIdle]}
-        />
+        <View key={dot} style={[styles.dot, dot === index ? styles.dotActive : styles.dotIdle]} />
       ))}
     </View>
   );
@@ -380,7 +395,7 @@ function Dots({ count, index }: { count: number; index: number }) {
 function Stats({ tier }: { tier: BoxTier }) {
   return (
     <View style={styles.stats}>
-      <View style={styles.hairline} />
+      <Hairline />
       <View style={styles.statRow}>
         <View style={styles.statSide}>
           <Text style={styles.statLabel}>Min Value</Text>
@@ -395,7 +410,7 @@ function Stats({ tier }: { tier: BoxTier }) {
           <Text style={styles.statValue}>{formatDollars(tier.bestThisWeek)}</Text>
         </View>
       </View>
-      <View style={styles.hairline} />
+      <Hairline />
     </View>
   );
 }
@@ -411,32 +426,7 @@ function BuyRow({
 }) {
   return (
     <View style={styles.buyRow}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onBuy}
-        style={({ pressed }) => [styles.buyPress, pressed && styles.buyPressed]}
-        testID="buy-button"
-      >
-        <LinearGradient
-          colors={['#9BBFD2', '#7FA8C2', '#5C849C', '#3A5C72', '#2C4A5E', '#3E6278', '#6E96AE']}
-          locations={[0, 0.12, 0.34, 0.55, 0.68, 0.82, 1]}
-          style={styles.buyFill}
-        >
-          <LinearGradient
-            colors={['rgba(232,244,250,0.55)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0.16)']}
-            locations={[0, 0.22, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-          <LinearGradient
-            colors={['rgba(186,214,228,0.55)', 'rgba(186,214,228,0)', 'rgba(186,214,228,0)', 'rgba(186,214,228,0.5)']}
-            end={{ x: 1, y: 0.5 }}
-            locations={[0, 0.22, 0.78, 1]}
-            start={{ x: 0, y: 0.5 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <Text style={styles.buyLabel}>Buy for {formatDollars(price)}</Text>
-        </LinearGradient>
-      </Pressable>
+      <GlossyButton label={`Buy for ${formatDollars(price)}`} onPress={onBuy} height={55} testID="buy-button" />
       <Pressable
         accessibilityLabel="Open demo popup"
         accessibilityRole="button"
@@ -508,16 +498,16 @@ const styles = StyleSheet.create({
   },
   header: {
     height: 32,
-    marginTop: 8,
+    marginTop: 12,
     marginHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   wordmark: {
-    ...serif(21),
-    color: '#FFFFFF',
-    letterSpacing: -0.2,
+    ...serif(22.5, 'regular'),
+    color: velvet.text,
+    letterSpacing: -0.6,
   },
   headerActions: {
     flexDirection: 'row',
@@ -527,9 +517,9 @@ const styles = StyleSheet.create({
   balance: {
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#233259',
+    backgroundColor: velvet.chip,
     borderWidth: 1,
-    borderColor: '#2D3C64',
+    borderColor: velvet.chipBorder,
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: 12,
@@ -538,17 +528,7 @@ const styles = StyleSheet.create({
   },
   balanceText: {
     ...sans('regular', 16),
-    color: '#FFFFFF',
-  },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#233259',
-    borderWidth: 1,
-    borderColor: '#37476E',
-    alignItems: 'center',
-    justifyContent: 'center',
+    color: velvet.text,
   },
   body: {
     flex: 1,
@@ -556,6 +536,12 @@ const styles = StyleSheet.create({
   hero: {
     flex: 1,
     minHeight: 220,
+  },
+  lightLayer: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'visible',
   },
   snowClip: {
     overflow: 'hidden',
@@ -575,62 +561,47 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 7,
     height: 10,
-    marginBottom: 10,
+    marginBottom: 15,
   },
   dot: {
-    height: 6,
-    borderRadius: 3,
+    height: 5,
+    borderRadius: 2.5,
   },
   dotActive: {
     width: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: velvet.text,
   },
   dotIdle: {
-    width: 6,
-    backgroundColor: '#5F7493',
+    width: 5,
+    backgroundColor: velvet.dotIdle,
   },
   title: {
-    ...serif(33),
-    color: '#FFFFFF',
+    ...serif(37, 'regular'),
+    color: velvet.text,
     textAlign: 'center',
-    lineHeight: 36,
+    lineHeight: 40,
   },
   placeholderTag: {
     ...sans('medium', 11),
-    color: '#8EA0BE',
+    color: velvet.muted,
     textAlign: 'center',
     marginTop: 4,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
   inside: {
-    alignSelf: 'center',
-    marginTop: 18,
-    height: 32,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    backgroundColor: '#17213B',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  insideText: {
-    ...sans('regular', 16),
-    color: '#FFFFFF',
+    marginTop: 16,
   },
   stats: {
-    marginTop: 44,
-  },
-  hairline: {
-    height: 1,
-    backgroundColor: '#17213B',
+    marginTop: 31,
   },
   statRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     paddingTop: 16,
-    paddingBottom: 14,
+    paddingBottom: 22,
   },
   statSide: {
     flex: 1,
@@ -642,74 +613,53 @@ const styles = StyleSheet.create({
   statCenter: {
     flex: 1.15,
     alignItems: 'center',
-    gap: 2,
-    marginBottom: 2,
+    gap: 4,
+    marginBottom: -6,
   },
   statLabel: {
     ...sans('regular', 13.5),
-    color: '#C7CAD1',
+    color: velvet.label,
   },
   statValue: {
     ...sans('regular', 18),
-    color: '#FFFFFF',
+    color: velvet.text,
     textShadowColor: 'rgba(255,255,255,0.22)',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 8,
   },
   statMax: {
-    ...serif(28),
-    color: '#FFFFFF',
-    lineHeight: 34,
+    ...serif(30, 'regular'),
+    color: velvet.text,
+    lineHeight: 36,
     textShadowColor: 'rgba(255,255,255,0.28)',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 10,
   },
   buyRow: {
-    marginTop: 30,
-    height: 64,
-  },
-  buyPress: {
-    height: 56,
-    borderRadius: 28,
-    overflow: 'hidden',
-  },
-  buyPressed: {
-    opacity: 0.88,
-    transform: [{ scale: 0.985 }],
-  },
-  buyFill: {
-    flex: 1,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: '#C5DCEC',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buyLabel: {
-    ...sans('semibold', 17),
-    color: '#FFFFFF',
+    marginTop: 33,
+    height: 66,
   },
   bug: {
     position: 'absolute',
-    right: 0,
-    top: 8,
+    right: 1,
+    top: 20,
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: '#17213B',
+    backgroundColor: velvet.surface,
     borderWidth: 1,
     borderColor: '#1D2A4A',
     alignItems: 'center',
     justifyContent: 'center',
   },
   tabBar: {
-    marginTop: 8,
+    marginTop: 9,
     marginHorizontal: 21,
     height: 62,
     borderRadius: 31,
-    backgroundColor: '#13151C',
+    backgroundColor: velvet.tabBar,
     borderWidth: 1,
-    borderColor: '#2D3343',
+    borderColor: velvet.tabBorder,
     flexDirection: 'row',
     alignItems: 'center',
     position: 'relative',
@@ -719,7 +669,7 @@ const styles = StyleSheet.create({
     top: 6,
     height: 50,
     borderRadius: 25,
-    backgroundColor: '#34373E',
+    backgroundColor: velvet.tabActive,
   },
   tab: {
     flex: 1,
@@ -729,8 +679,8 @@ const styles = StyleSheet.create({
     height: 50,
   },
   tabLabel: {
-    ...sans('medium', 11.5),
-    color: '#F1F3FA',
+    ...sans('regular', 12),
+    color: '#D9DDE6',
   },
   pressed: {
     opacity: 0.72,
@@ -744,11 +694,11 @@ const styles = StyleSheet.create({
   },
   placeholderTitle: {
     ...serif(28),
-    color: '#FFFFFF',
+    color: velvet.text,
   },
   placeholderBody: {
     ...sans('regular', 15),
-    color: '#C7CAD1',
+    color: velvet.label,
     textAlign: 'center',
   },
 });

@@ -1,7 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { RibbonGift } from '@/components/holiday/HolidayArt';
+import { HolidayScene } from '@/components/holiday/HolidayArt';
 import { PhoneFrame, PrimaryButton } from '@/components/holiday/PhoneFrame';
 import { Snow } from '@/components/holiday/Snow';
 import { useGiftFlow } from '@/gift/GiftFlowContext';
@@ -21,7 +21,9 @@ export default function GiftSentScreen() {
     <PhoneFrame testID="gift-sent">
       <Snow count={16} />
       <View style={styles.body}>
-        <RibbonGift width={160} />
+        <View style={styles.art}>
+          <HolidayScene maxBoxWidth={180} />
+        </View>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.bodyCopy}>{body}</Text>
         <PrimaryButton
@@ -45,8 +47,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     gap: 14,
   },
+  art: {
+    alignSelf: 'stretch',
+    height: 230,
+  },
   title: {
-    ...serif(32),
+    ...serif(34),
     color: '#FFFFFF',
     textAlign: 'center',
   },

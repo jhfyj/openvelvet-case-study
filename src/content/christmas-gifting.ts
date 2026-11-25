@@ -1,25 +1,25 @@
 import type { PopupConfig } from '@/components/popup/types';
 import { popupThemes } from '@/theme/tokens';
 
+import { holidayBox } from './holiday-box';
+
 /** Landing campaign. Claim opens the holiday box. */
 export const christmasGifting: PopupConfig = {
   id: 'christmas-gifting',
+  variant: 'campaign',
+  eyebrow: 'Holiday drop',
   title: 'New holiday boxes drop',
   body: 'Our gift to you',
-  variant: 'campaign',
-  artwork: 'holiday-collage',
+  image: {
+    source: holidayBox.image,
+    alt: 'Red velvet holiday box tied with a white satin ribbon',
+  },
+  ambient: 'snow',
   cta: {
     label: 'Claim your free box',
     action: 'claim-free-box',
   },
-  theme: {
-    ...popupThemes.velvet,
-    background: '#101624',
-    foreground: '#F6F1EA',
-    muted: '#C6A36A',
-    ctaBackground: '#8E2436',
-    ctaForeground: '#F6F1EA',
-  },
+  theme: { ...popupThemes.frost },
   dismiss: {
     backdrop: true,
     closeButton: true,

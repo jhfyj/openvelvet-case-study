@@ -6,27 +6,32 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
   Easing,
+  interpolate,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  type SharedValue,
   type WithTimingConfig,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HolidayCollage } from '@/components/holiday/HolidayArt';
+import { CircleButton, CloseIcon, GlossyButton } from '@/components/brand/Controls';
+import { VelvetHalo } from '@/components/brand/VelvetHalo';
+import { Snow } from '@/components/holiday/Snow';
 import { sans, serif } from '@/theme/type';
-import { colors, popupThemes, radii, spacing, typography } from '@/theme/tokens';
+import { popupThemes, spacing } from '@/theme/tokens';
+import { velvet } from '@/theme/velvet';
 
 import type { PopupConfig, PopupDismissOptions, PopupTheme } from './types';
 
 const OPEN: WithTimingConfig = {
-  duration: 280,
-  easing: Easing.out(Easing.cubic),
+  duration: 420,
+  easing: Easing.bezier(0.2, 0.9, 0.25, 1),
 };
 
 const CLOSE: WithTimingConfig = {
-  duration: 200,
+  duration: 220,
   easing: Easing.in(Easing.cubic),
 };
 
@@ -38,6 +43,12 @@ const DEFAULT_DISMISS: PopupDismissOptions = {
 
 const SWIPE_DISTANCE = 120;
 const SWIPE_VELOCITY = 900;
+
+/** Art stage inside the card. The box sits on the same lit platform as the home screen. */
+const CARD_W = 340;
+const STAGE_H = 232;
+const ART_W = 196;
+const ART_ASPECT = 554 / 727;
 
 export type PopupProps = {
   config: PopupConfig;
@@ -54,9 +65,10 @@ export type PopupProps = {
 };
 
 /**
- * Config-driven popup stub.
- * Open and close are animated, and the card can be dismissed from the backdrop,
- * a Close control, or a downward swipe. The visual design is unfinished on purpose.
+ * Config-driven popup.
+ * Opens with the card rising and the box settling onto its light a beat later.
+ * Closes from the backdrop, the round close button, a downward swipe, or Escape on web,
+ * each one switchable per campaign.
  */
 export function Popup({ config, visible, exitTicket, onClose, onExited, onCta }: PopupProps) {
   const insets = useSafeAreaInsets();
@@ -105,14 +117,14 @@ export function Popup({ config, visible, exitTicket, onClose, onExited, onCta }:
   });
 
   const backdropStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
+    opacity: progress.value * (1 - Math.min(dragY.value / 400, 0.5)),
   }));
 
   const cardStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
+    opacity: interpolate(progress.value, [0, 0.4, 1], [0, 1, 1]),
     transform: [
-      { translateY: (1 - progress.value) * 28 + dragY.value },
-      { scale: 0.96 + progress.value * 0.04 },
+      { translateY: (1 - progress.value) * 44 + dragY.value },
+      { scale: 0.94 + progress.value * 0.06 },
     ],
   }));
 
@@ -129,8 +141,7 @@ export function Popup({ config, visible, exitTicket, onClose, onExited, onCta }:
     return () => window.removeEventListener('keydown', onKey);
   }, [visible, onClose]);
 
-  const theme: PopupTheme = { ...popupThemes.ivory, ...config.theme };
-  const cta = config.cta;
+  const theme: PopupTheme = { ...popupThemes.midnight, ...config.theme };
 
   return (
     <View
@@ -156,28 +167,20 @@ export function Popup({ config, visible, exitTicket, onClose, onExited, onCta }:
       </Animated.View>
 
       <GestureDetector gesture={pan}>
-        <Animated.View
-          collapsable={false}
-          style={[
-            styles.card,
-            config.variant === 'campaign' ? styles.campaignCard : { backgroundColor: theme.background },
-            cardStyle,
-          ]}
-          testID="popup-card"
-        >
+        <Animated.View collapsable={false} style={[styles.card, { backgroundColor: theme.background }, cardStyle]} testID="popup-card">
           {config.variant === 'campaign' ? (
-            <CampaignBody config={config} onClose={onClose} onCta={onCta} theme={theme} />
-          ) : (
-            <StandardBody
+            <CampaignBody
               config={config}
-              cta={cta}
               dismiss={dismiss}
               imageFailed={imageFailed}
               onClose={onClose}
               onCta={onCta}
               onImageError={() => setFailedId(config.id)}
+              progress={progress}
               theme={theme}
             />
+          ) : (
+            <StandardBody config={config} dismiss={dismiss} onClose={onClose} onCta={onCta} theme={theme} />
           )}
         </Animated.View>
       </GestureDetector>
@@ -185,12 +188,12 @@ export function Popup({ config, visible, exitTicket, onClose, onExited, onCta }:
   );
 }
 
-function StandardBody({
+function CampaignBody({
   config,
   theme,
   dismiss,
-  cta,
   imageFailed,
+  progress,
   onClose,
   onCta,
   onImageError,
@@ -198,126 +201,134 @@ function StandardBody({
   config: PopupConfig;
   theme: PopupTheme;
   dismiss: PopupDismissOptions;
-  cta: PopupConfig['cta'];
   imageFailed: boolean;
+  progress: SharedValue<number>;
   onClose: () => void;
   onCta?: (action: string) => void;
   onImageError: () => void;
 }) {
+  const artH = ART_W * ART_ASPECT;
+  const artTop = (STAGE_H - artH) / 2 + 6;
+  const artBottom = artTop + artH;
+
+  // The box drops onto its light a beat after the card arrives.
+  const artStyle = useAnimatedStyle(() => {
+    const t = interpolate(progress.value, [0.25, 1], [0, 1], 'clamp');
+    return {
+      opacity: t,
+      transform: [{ translateY: (1 - t) * -18 }, { scale: 0.9 + t * 0.1 }],
+    };
+  });
+  const lightStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0.1, 0.8], [0, 1], 'clamp'),
+  }));
+
   return (
     <>
-          <LinearGradient
-            colors={[theme.accent, theme.ctaBackground]}
-            end={{ x: 1, y: 0 }}
-            start={{ x: 0, y: 0 }}
-            style={styles.accent}
+      <View style={styles.stage}>
+        <LinearGradient
+          colors={['#0A0F1D', '#16233A', '#2C4166', '#1A2840', theme.background]}
+          locations={[0, 0.3, 0.62, 0.86, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, lightStyle]}>
+          <VelvetHalo
+            width={CARD_W}
+            height={STAGE_H}
+            cx={CARD_W / 2}
+            cy={artBottom - 33}
+            rx={114}
+            ry={46}
+            rim={theme.accent}
+            orb={config.ambient === 'snow' ? undefined : { x: CARD_W / 2 + 12, y: artTop - 16, r: 24 }}
+            sparkles={[
+              { x: 30, y: 40, r: 1.4 },
+              { x: 300, y: 54, r: 1.5 },
+              { x: 312, y: 86, r: 1.1, opacity: 0.6 },
+              { x: 44, y: 150, r: 1.2, opacity: 0.6 },
+            ]}
           />
-
-          {dismiss.swipe ? <View style={[styles.grabber, { backgroundColor: theme.muted }]} /> : null}
-
-          <View style={styles.headerRow}>
-            <Text style={[styles.kicker, { color: theme.muted }]}>OpenVelvet</Text>
-            {dismiss.closeButton ? (
-              <Pressable
-                accessibilityLabel="Close"
-                accessibilityRole="button"
-                hitSlop={12}
-                onPress={onClose}
-                testID="popup-close"
-              >
-                <Text style={[styles.closeLabel, { color: theme.accent }]}>Close</Text>
-              </Pressable>
-            ) : null}
+        </Animated.View>
+        {config.ambient === 'snow' ? (
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip]}>
+            <Snow count={18} />
           </View>
-
-          {config.image ? (
-            <View style={styles.imageFrame}>
-              {imageFailed ? (
-                <View style={styles.imageFallback}>
-                  <Text style={styles.imageFallbackText}>{config.image.alt}</Text>
-                </View>
-              ) : (
-                <Image
-                  accessibilityLabel={config.image.alt}
-                  contentFit="cover"
-                  onError={onImageError}
-                  source={config.image.source}
-                  style={styles.image}
-                />
-              )}
-            </View>
+        ) : null}
+        <Animated.View style={[styles.art, { top: artTop, width: ART_W, height: artH }, artStyle]}>
+          {config.image && !imageFailed ? (
+            <Image
+              accessibilityLabel={config.image.alt}
+              contentFit="contain"
+              onError={onImageError}
+              source={config.image.source}
+              style={StyleSheet.absoluteFill}
+            />
+          ) : config.image ? (
+            <Text style={styles.fallback}>{config.image.alt}</Text>
           ) : null}
+        </Animated.View>
+        {dismiss.swipe ? <View style={styles.grabber} /> : null}
+        {dismiss.closeButton ? (
+          <CircleButton label="Close" onPress={onClose} size={32} style={styles.close} testID="popup-close">
+            <CloseIcon />
+          </CircleButton>
+        ) : null}
+      </View>
 
-          <Text style={[styles.title, { color: theme.foreground }]}>{config.title}</Text>
-          <Text style={[styles.body, { color: theme.foreground }]}>{config.body}</Text>
-
-          {cta ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => onCta?.(cta.action)}
-              style={({ pressed }) => [
-                styles.cta,
-                { backgroundColor: theme.ctaBackground },
-                pressed && styles.pressed,
-              ]}
-              testID="popup-cta"
-            >
-              <Text style={[styles.ctaLabel, { color: theme.ctaForeground }]}>{cta.label}</Text>
-            </Pressable>
-          ) : null}
-
-          <Text style={[styles.hint, { color: theme.muted }]}>
-            {dismiss.swipe ? 'Swipe down to close' : 'Swipe to close is off for this one'}
-          </Text>
+      <View style={styles.copy}>
+        {config.eyebrow ? (
+          <View style={styles.eyebrow}>
+            <Text style={styles.eyebrowText}>{config.eyebrow}</Text>
+          </View>
+        ) : null}
+        <Text style={[styles.title, { color: theme.foreground }]}>{config.title}</Text>
+        <Text style={[styles.body, { color: theme.muted }]}>{config.body}</Text>
+        {config.cta ? (
+          <GlossyButton
+            label={config.cta.label}
+            onPress={() => onCta?.(config.cta?.action ?? '')}
+            height={52}
+            style={styles.cta}
+            testID="popup-cta"
+          />
+        ) : null}
+        {!dismiss.closeButton && !dismiss.backdrop && !dismiss.swipe ? null : (
+          <Text style={styles.hint}>{dismiss.swipe ? 'Swipe down to close' : 'Tap outside to close'}</Text>
+        )}
+      </View>
     </>
   );
 }
 
-function CampaignBody({
+function StandardBody({
   config,
   theme,
+  dismiss,
   onClose,
   onCta,
 }: {
   config: PopupConfig;
   theme: PopupTheme;
+  dismiss: PopupDismissOptions;
   onClose: () => void;
   onCta?: (action: string) => void;
 }) {
   return (
-    <>
-      <View style={styles.campaignArt}>
-        {config.artwork === 'holiday-collage' ? <HolidayCollage /> : null}
-        <Pressable
-          accessibilityLabel="Close"
-          accessibilityRole="button"
-          hitSlop={10}
-          onPress={onClose}
-          style={styles.closeCircle}
-          testID="popup-close"
-        >
-          <Text style={styles.closeMark}>×</Text>
-        </Pressable>
-      </View>
-      <View style={styles.campaignCopy}>
-        <Text style={[styles.campaignTitle, { color: theme.foreground }]}>{config.title}</Text>
-        <Text style={[styles.campaignSubtitle, { color: theme.muted }]}>{config.body}</Text>
-        {config.cta ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onCta?.(config.cta?.action ?? '')}
-            style={({ pressed }) => [
-              styles.campaignCta,
-              { backgroundColor: theme.ctaBackground },
-              pressed && styles.pressed,
-            ]}
-            testID="popup-cta"
-          >
-            <Text style={[styles.campaignCtaLabel, { color: theme.ctaForeground }]}>{config.cta.label}</Text>
-          </Pressable>
+    <View style={styles.standard}>
+      <View style={styles.standardHeader}>
+        <Text style={styles.kicker}>OpenVelvet</Text>
+        {dismiss.closeButton ? (
+          <CircleButton label="Close" onPress={onClose} size={30} testID="popup-close">
+            <CloseIcon size={11} />
+          </CircleButton>
         ) : null}
       </View>
-    </>
+      <Text style={[styles.title, styles.left, { color: theme.foreground }]}>{config.title}</Text>
+      <Text style={[styles.body, styles.left, { color: theme.muted }]}>{config.body}</Text>
+      {config.cta ? (
+        <GlossyButton label={config.cta.label} onPress={() => onCta?.(config.cta?.action ?? '')} height={52} testID="popup-cta" />
+      ) : null}
+    </View>
   );
 }
 
@@ -329,146 +340,112 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: colors.overlay,
+    backgroundColor: velvet.scrim,
   },
   fill: {
     flex: 1,
   },
   card: {
-    borderRadius: radii.lg,
-    maxWidth: 420,
     width: '100%',
+    maxWidth: CARD_W,
     alignSelf: 'center',
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  campaignCard: {
-    maxWidth: 326,
-    padding: 0,
-    gap: 0,
+    borderRadius: 28,
     overflow: 'hidden',
-    backgroundColor: '#101624',
     borderWidth: 1,
-    borderColor: '#2A3854',
+    borderColor: velvet.surfaceBorder,
+    shadowColor: '#000000',
+    shadowOpacity: 0.5,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 18 },
   },
-  campaignArt: {
-    minHeight: 196,
+  stage: {
+    height: STAGE_H,
+    overflow: 'hidden',
   },
-  closeCircle: {
+  clip: {
+    overflow: 'hidden',
+  },
+  art: {
     position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(16, 22, 36, 0.72)',
+    alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  closeMark: {
-    color: '#F6F1EA',
-    fontSize: 20,
-    lineHeight: 22,
-    marginTop: -1,
-  },
-  campaignCopy: {
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 20,
-    gap: 8,
-  },
-  campaignTitle: {
-    ...serif(24),
+  fallback: {
+    ...sans('regular', 13),
+    color: velvet.label,
     textAlign: 'center',
-  },
-  campaignSubtitle: {
-    ...sans('regular', 16),
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  campaignCta: {
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  campaignCtaLabel: {
-    ...sans('semibold', 16),
-  },
-  accent: {
-    height: 6,
-    borderRadius: radii.pill,
   },
   grabber: {
+    position: 'absolute',
+    top: 8,
     alignSelf: 'center',
-    width: 40,
+    width: 36,
     height: 4,
-    borderRadius: radii.pill,
-    opacity: 0.7,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.22)',
   },
-  headerRow: {
+  close: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+  },
+  copy: {
+    paddingHorizontal: 22,
+    paddingTop: 4,
+    paddingBottom: 18,
+    alignItems: 'stretch',
+  },
+  eyebrow: {
+    alignSelf: 'center',
+    height: 26,
+    paddingHorizontal: 12,
+    borderRadius: 13,
+    backgroundColor: velvet.surface,
+    borderWidth: 1,
+    borderColor: velvet.surfaceBorder,
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  eyebrowText: {
+    ...sans('regular', 13),
+    color: velvet.label,
+  },
+  title: {
+    ...serif(28, 'regular'),
+    lineHeight: 33,
+    textAlign: 'center',
+  },
+  body: {
+    ...sans('regular', 15.5),
+    lineHeight: 22,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  cta: {
+    marginTop: 22,
+  },
+  hint: {
+    ...sans('regular', 12),
+    color: velvet.muted,
+    textAlign: 'center',
+    marginTop: 12,
+  },
+  left: {
+    textAlign: 'left',
+  },
+  standard: {
+    padding: 22,
+    gap: 4,
+  },
+  standardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginBottom: 12,
   },
   kicker: {
-    fontSize: typography.size.caption,
-    lineHeight: typography.lineHeight.caption,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  closeLabel: {
-    fontSize: typography.size.label,
-    lineHeight: typography.lineHeight.label,
-  },
-  imageFrame: {
-    height: 168,
-    borderRadius: radii.md,
-    overflow: 'hidden',
-    backgroundColor: colors.line,
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
-  imageFallback: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.md,
-  },
-  imageFallbackText: {
-    color: colors.muted,
-    fontSize: typography.size.caption,
-    lineHeight: typography.lineHeight.caption,
-    textAlign: 'center',
-  },
-  title: {
-    fontFamily: typography.family.display,
-    fontSize: typography.size.title,
-    lineHeight: typography.lineHeight.title,
-  },
-  body: {
-    fontSize: typography.size.body,
-    lineHeight: typography.lineHeight.body,
-  },
-  cta: {
-    borderRadius: radii.pill,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-  },
-  ctaLabel: {
-    fontSize: typography.size.label,
-    lineHeight: typography.lineHeight.label,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  hint: {
-    fontSize: typography.size.caption,
-    lineHeight: typography.lineHeight.caption,
-    textAlign: 'center',
+    ...serif(18, 'regular'),
+    color: velvet.label,
   },
 });

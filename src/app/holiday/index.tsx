@@ -6,6 +6,7 @@ import { PhoneFrame, PrimaryButton, ScreenHeader } from '@/components/holiday/Ph
 import { Snow } from '@/components/holiday/Snow';
 import { holidayBox } from '@/content/holiday-box';
 import { sans, serif } from '@/theme/type';
+import { velvet } from '@/theme/velvet';
 
 export default function HolidayBoxScreen() {
   return (
@@ -16,9 +17,13 @@ export default function HolidayBoxScreen() {
         <HolidayScene />
       </View>
       <View style={styles.copy}>
-        <Text style={styles.kicker}>Seasonal drop</Text>
+        <View style={styles.eyebrow}>
+          <Text style={styles.eyebrowText}>Holiday drop</Text>
+        </View>
         <Text style={styles.name}>{holidayBox.name}</Text>
-        <Text style={styles.caption}>A free box, wrapped in white ribbon. Open it, then choose a piece to keep or send.</Text>
+        <Text style={styles.caption}>
+          A free box, wrapped in white ribbon. Open it, then choose a piece to keep or send.
+        </Text>
         <PrimaryButton label="Claim your gift" onPress={() => router.push('/holiday/picker' as Href)} testID="claim-gift" />
       </View>
     </PhoneFrame>
@@ -30,26 +35,35 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   copy: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingBottom: 8,
     gap: 8,
   },
-  kicker: {
-    ...sans('medium', 12),
-    color: '#C6A36A',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    textAlign: 'center',
+  eyebrow: {
+    alignSelf: 'center',
+    height: 28,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: velvet.surface,
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  eyebrowText: {
+    ...sans('regular', 14),
+    color: velvet.label,
   },
   name: {
-    ...serif(32),
-    color: '#FFFFFF',
+    ...serif(37),
+    color: velvet.text,
     textAlign: 'center',
+    lineHeight: 42,
   },
   caption: {
-    ...sans('regular', 15),
-    color: '#C7CAD1',
+    ...sans('regular', 15.5),
+    lineHeight: 22,
+    color: velvet.label,
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: 14,
+    paddingHorizontal: 8,
   },
 });

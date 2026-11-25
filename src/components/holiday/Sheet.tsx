@@ -57,20 +57,20 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(4, 6, 12, 0.72)',
   },
   fill: {
     flex: 1,
   },
   panel: {
-    backgroundColor: '#101624',
+    backgroundColor: '#0E1528',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingBottom: 28,
     paddingTop: 10,
     borderWidth: 1,
-    borderColor: '#243049',
+    borderColor: '#24314F',
     maxHeight: '88%',
   },
   handle: {

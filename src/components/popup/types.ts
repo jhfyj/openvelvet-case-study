@@ -1,7 +1,8 @@
 import type { ImageProps } from 'expo-image';
 
 /**
- * Colors a campaign can override. Omitted fields fall back to the ivory theme.
+ * Colors a campaign can override. Omitted fields fall back to the midnight theme.
+ * `accent` tints the light rim under the box art.
  */
 export type PopupTheme = {
   background: string;
@@ -44,16 +45,19 @@ export type PopupConfig = {
   id: string;
   title: string;
   body: string;
+  /** Small pill above the title, like "Holiday drop". */
+  eyebrow?: string;
+  /** Box or product art. In the campaign layout it sits on the lit platform. */
   image?: PopupImage;
   cta?: PopupCta;
   theme?: Partial<PopupTheme>;
   /** Omitted flags default to on. */
   dismiss?: Partial<PopupDismissOptions>;
   /**
-   * `standard` is the original card. `campaign` is the landing layout:
-   * artwork on top, title, subtitle, capsule CTA, circular close.
+   * `campaign` is the branded layout: art on the lit platform, eyebrow, serif title,
+   * glossy CTA, round close. `standard` is a plain text card.
    */
   variant?: 'standard' | 'campaign';
-  /** Built-in artwork id. Campaigns stay data; the popup maps the id to art. */
-  artwork?: 'holiday-collage';
+  /** Extra motion behind the art. */
+  ambient?: 'snow' | 'sparkles';
 };

@@ -1,12 +1,25 @@
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { sans, serif } from '@/theme/type';
+import { BackIcon, CircleButton, GlossyButton } from '@/components/brand/Controls';
+import { serif } from '@/theme/type';
+import { screenGradient, velvet } from '@/theme/velvet';
 
 const FRAME = 393;
 
-export function PhoneFrame({ children, testID }: { children: ReactNode; testID?: string }) {
+/** Same frame and background as the Boxes screen, so the flow feels like one app. */
+export function PhoneFrame({
+  children,
+  testID,
+  glow = true,
+}: {
+  children: ReactNode;
+  testID?: string;
+  /** The blue band behind the hero. Turn off for list screens. */
+  glow?: boolean;
+}) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const frame = Math.min(width, FRAME);
@@ -16,6 +29,19 @@ export function PhoneFrame({ children, testID }: { children: ReactNode; testID?:
   return (
     <View style={styles.screen}>
       <View style={[styles.frame, { width: frame }]} testID={testID}>
+        {glow ? (
+          <LinearGradient
+            colors={[...screenGradient.colors]}
+            locations={[...screenGradient.locations]}
+            style={StyleSheet.absoluteFill}
+          />
+        ) : (
+          <LinearGradient
+            colors={[velvet.inkTop, '#0E1626', velvet.ink]}
+            locations={[0, 0.25, 0.6]}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
         <View style={{ height: top }} />
         <View style={styles.body}>{children}</View>
         <View style={{ height: bottom }} />
@@ -28,11 +54,11 @@ export function ScreenHeader({ title, onBack }: { title: string; onBack?: () => 
   return (
     <View style={styles.header}>
       {onBack ? (
-        <Pressable accessibilityLabel="Back" accessibilityRole="button" onPress={onBack} style={styles.back}>
-          <Text style={styles.backChevron}>‹</Text>
-        </Pressable>
+        <CircleButton label="Back" onPress={onBack} size={34}>
+          <BackIcon />
+        </CircleButton>
       ) : (
-        <View style={styles.back} />
+        <View style={styles.backSpacer} />
       )}
       <Text style={styles.title} numberOfLines={1}>
         {title}
@@ -41,6 +67,7 @@ export function ScreenHeader({ title, onBack }: { title: string; onBack?: () => 
   );
 }
 
+/** Primary action for the flow. Same glossy pill as "Buy for $50". */
 export function PrimaryButton({
   label,
   onPress,
@@ -52,74 +79,39 @@ export function PrimaryButton({
   testID?: string;
   disabled?: boolean;
 }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.primary, disabled && styles.disabled, pressed && !disabled && styles.pressed]}
-      testID={testID}
-    >
-      <Text style={styles.primaryLabel}>{label}</Text>
-    </Pressable>
-  );
+  return <GlossyButton disabled={disabled} label={label} onPress={onPress} testID={testID} height={55} />;
 }
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#080C16',
+    backgroundColor: velvet.ink,
     alignItems: 'center',
   },
   frame: {
     flex: 1,
     maxWidth: FRAME,
-    backgroundColor: '#080C16',
+    backgroundColor: velvet.ink,
   },
   body: {
     flex: 1,
   },
   header: {
     height: 44,
+    marginTop: 4,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
-  back: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#121923',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backChevron: {
-    color: '#E3ECF8',
-    fontSize: 26,
-    lineHeight: 28,
-    marginTop: -2,
+  backSpacer: {
+    width: 34,
+    height: 34,
   },
   title: {
-    ...serif(22),
-    color: '#FFFFFF',
+    ...serif(23),
+    color: velvet.text,
+    letterSpacing: -0.4,
     flex: 1,
-  },
-  primary: {
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#6E9BB6',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryLabel: {
-    ...sans('semibold', 17),
-    color: '#FFFFFF',
-  },
-  disabled: {
-    opacity: 0.4,
-  },
-  pressed: {
-    opacity: 0.86,
   },
 });

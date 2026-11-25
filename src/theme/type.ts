@@ -1,7 +1,12 @@
 import { Platform, type TextStyle } from 'react-native';
 
-/** Literata is the stand-in for the unidentified display serif. */
-export const serifFamily = 'Literata_400Regular';
+/**
+ * Display serif. Newsreader is the closest open match to the OpenVelvet wordmark,
+ * "Essential", and "$1,000" in the screenshot: narrow, low x-height, moderate contrast.
+ * Swap these two names for the real brand face once the guidelines are shared.
+ */
+export const serifFamily = 'Newsreader_400Regular';
+export const serifMediumFamily = 'Newsreader_500Medium';
 
 type SansWeight = 'regular' | 'medium' | 'semibold';
 
@@ -11,7 +16,7 @@ const inter: Record<SansWeight, string> = {
   semibold: 'Inter_600SemiBold',
 };
 
-/** iOS uses SF. Web and Android use Inter, slightly smaller so it doesn't run wide. */
+/** iOS uses SF, like the real app. Web and Android use Inter, a touch smaller so it doesn't run wide. */
 export function sans(weight: SansWeight = 'regular', size: number): TextStyle {
   if (Platform.OS === 'ios') {
     const fontWeight = weight === 'semibold' ? '600' : weight === 'medium' ? '500' : '400';
@@ -20,6 +25,12 @@ export function sans(weight: SansWeight = 'regular', size: number): TextStyle {
   return { fontFamily: inter[weight], fontSize: size - 0.5 };
 }
 
-export function serif(size: number): TextStyle {
-  return { fontFamily: serifFamily, fontSize: size, fontWeight: '400' };
+/** Serif display text. Regular matches the wordmark and tier titles in the screenshot. */
+export function serif(size: number, weight: 'regular' | 'medium' = 'regular'): TextStyle {
+  return {
+    fontFamily: weight === 'medium' ? serifMediumFamily : serifFamily,
+    fontSize: size,
+    fontWeight: '400',
+    letterSpacing: -size * 0.012,
+  };
 }

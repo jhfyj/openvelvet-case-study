@@ -21,7 +21,7 @@ export default function GiftPickerScreen() {
   };
 
   return (
-    <PhoneFrame testID="gift-picker">
+    <PhoneFrame glow={false} testID="gift-picker">
       <ScreenHeader title="The holiday edit" onBack={() => router.back()} />
       <Text style={styles.intro}>Six pieces from the box. Choose one to keep, or to send.</Text>
       <ScrollView contentContainerStyle={styles.grid}>
@@ -72,17 +72,17 @@ function JewelMark({ name }: { name: string }) {
   if (name === 'pearl-station') {
     return (
       <Svg width={54} height={36} viewBox="0 0 54 36">
-        <Path d="M4 18 H50" stroke="#C6A36A" strokeWidth="1.4" />
-        <Circle cx="16" cy="18" r="4" fill="#F6F1EA" />
+        <Path d="M4 18 H50" stroke="#C9D4E8" strokeWidth="1.4" />
+        <Circle cx="16" cy="18" r="4" fill="#F4F7FF" />
         <Circle cx="27" cy="18" r="5.5" fill="#FFFFFF" />
-        <Circle cx="38" cy="18" r="4" fill="#F6F1EA" />
+        <Circle cx="38" cy="18" r="4" fill="#F4F7FF" />
       </Svg>
     );
   }
   if (name === 'garnet-drops') {
     return (
       <Svg width={40} height={40} viewBox="0 0 40 40">
-        <Path d="M14 6 V12 M26 6 V12" stroke="#C6A36A" strokeWidth="1.6" />
+        <Path d="M14 6 V12 M26 6 V12" stroke="#C9D4E8" strokeWidth="1.6" />
         <Path d="M14 12 C10 16 10 26 14 30 C18 26 18 16 14 12 Z" fill="#8E2436" />
         <Path d="M26 12 C22 16 22 26 26 30 C30 26 30 16 26 12 Z" fill="#8E2436" />
       </Svg>
@@ -91,14 +91,14 @@ function JewelMark({ name }: { name: string }) {
   if (name === 'ivory-cuff') {
     return (
       <Svg width={48} height={32} viewBox="0 0 48 32">
-        <Path d="M6 8 H42 C42 22 36 28 24 28 C12 28 6 22 6 8 Z" fill="#F3E6D4" stroke="#C6A36A" strokeWidth="1.5" />
+        <Path d="M6 8 H42 C42 22 36 28 24 28 C12 28 6 22 6 8 Z" fill="#E8EEF8" stroke="#C9D4E8" strokeWidth="1.5" />
       </Svg>
     );
   }
   if (name === 'line-bracelet') {
     return (
       <Svg width={48} height={28} viewBox="0 0 48 28">
-        <Path d="M4 16 C12 6 36 6 44 16" stroke="#C6A36A" strokeWidth="1.4" fill="none" />
+        <Path d="M4 16 C12 6 36 6 44 16" stroke="#C9D4E8" strokeWidth="1.4" fill="none" />
         <Circle cx="14" cy="12" r="2" fill="#F4F7FF" />
         <Circle cx="24" cy="9" r="2" fill="#F4F7FF" />
         <Circle cx="34" cy="12" r="2" fill="#F4F7FF" />
@@ -108,15 +108,15 @@ function JewelMark({ name }: { name: string }) {
   if (name === 'noir-signet') {
     return (
       <Svg width={36} height={36} viewBox="0 0 36 36">
-        <Circle cx="18" cy="20" r="9" stroke="#E8D7B0" strokeWidth="2" fill="none" />
-        <Circle cx="18" cy="12" r="5" fill="#1A1A1A" stroke="#C6A36A" strokeWidth="1.2" />
+        <Circle cx="18" cy="20" r="9" stroke="#DCE5F5" strokeWidth="2" fill="none" />
+        <Circle cx="18" cy="12" r="5" fill="#1A1A1A" stroke="#C9D4E8" strokeWidth="1.2" />
       </Svg>
     );
   }
   return (
     <Svg width={40} height={36} viewBox="0 0 40 36">
-      <Circle cx="12" cy="20" r="7" stroke="#E8D7B0" strokeWidth="2" fill="none" />
-      <Circle cx="28" cy="20" r="7" stroke="#E8D7B0" strokeWidth="2" fill="none" />
+      <Circle cx="12" cy="20" r="7" stroke="#DCE5F5" strokeWidth="2" fill="none" />
+      <Circle cx="28" cy="20" r="7" stroke="#DCE5F5" strokeWidth="2" fill="none" />
       <Circle cx="12" cy="10" r="3" fill="#F4F7FF" />
       <Circle cx="28" cy="10" r="3" fill="#F4F7FF" />
     </Svg>
@@ -139,17 +139,17 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '47%',
-    backgroundColor: '#121826',
+    backgroundColor: '#17213B',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#243049',
+    borderColor: '#24314F',
     padding: 14,
     gap: 4,
     minHeight: 168,
   },
   cardSelected: {
-    borderColor: '#C6A36A',
-    backgroundColor: '#1A2233',
+    borderColor: '#BCD6FC',
+    backgroundColor: '#1C2847',
   },
   pressed: {
     opacity: 0.86,
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   },
   designer: {
     ...sans('regular', 13),
-    color: '#C6A36A',
+    color: '#B8C5E6',
   },
   metal: {
     ...sans('regular', 12),
