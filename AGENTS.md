@@ -1,6 +1,6 @@
 This is OpenVelvet, a designer-jewelry blind box: open a digital velvet box, reveal a real piece, ship it or sell it back. The app is Expo SDK 58, React Native, and TypeScript.
 
-`src/app/index.tsx` is a placeholder homepage. Replace it when the reference screenshot is recreated. The popup in `src/components/popup/` is a config-driven stub with open, close, and dismiss motion. Do not treat its layout as the final design. Campaign copy lives in `src/content/`. Placeholder brand values live in `src/theme/tokens.ts`.
+`src/app/index.tsx` is the Boxes home screen, recreated from the measured reference in `src/components/boxes/`. Only the Essential tier is from the screenshot; the other carousel tiers are marked placeholders. The popup in `src/components/popup/` is still a config-driven stub. The bug button and “What’s inside?” open it. Campaign copy lives in `src/content/`. Popup theme placeholders live in `src/theme/tokens.ts`. Serif type is Literata.
 
 Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 

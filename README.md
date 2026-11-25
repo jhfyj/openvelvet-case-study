@@ -2,7 +2,7 @@
 
 Mobile case study for OpenVelvet, a designer-jewelry blind box. You open a digital velvet box, reveal a real jewelry piece, then ship it home or sell it back.
 
-This repo is the scaffold. The homepage on screen is a placeholder until a reference screenshot is recreated. The popup is a stub: it already opens, closes, and dismisses from config, and the visual design is intentionally unfinished.
+The Boxes tab is a recreation of the home-screen reference: a dark navy layout, a swipeable velvet-box carousel, stats, a glassy buy button, and a floating tab bar. The popup is still the earlier stub. It opens from the bug button (Christmas gifting, then the vault campaign on the next press) and from “What’s inside?” (vault campaign).
 
 ## Run
 
@@ -28,16 +28,30 @@ npm run typecheck
 
 ```
 src/app/_layout.tsx                 Root stack, gesture root, safe area
-src/app/index.tsx                   Placeholder home. Replace this with the homepage.
+src/app/index.tsx                   Boxes home screen
+src/components/boxes/               Header, carousel, stats, buy button, tab bar, icons
 src/components/popup/Popup.tsx      Reusable popup. Motion and dismissal only.
 src/components/popup/types.ts       Popup config: title, body, image, CTA, theme, dismiss
+src/content/tiers.ts                Essential plus four placeholder carousel tiers
 src/content/christmas-gifting.ts    Holiday velvet gift-box campaign
 src/content/vault-arrival.ts        Second campaign, to show the popup is reusable
 src/theme/tokens.ts                 Placeholder color, type, spacing, and popup themes
-assets/placeholders/                Stand-in images. Swap these for campaign art.
+src/theme/type.ts                   Literata for serif, system / Inter for sans
+assets/home/                        Transparent box cutouts used by the carousel
 ```
 
 Path alias `@/` points at `src/`.
+
+On web, the layout reserves the status-bar band from the reference frame so a 393×852 viewport lines up with the screenshot. The status bar itself is system UI and is not drawn.
+
+## Approximations
+
+The Figma frame was a flat screenshot, so type, icons, and the halo are rebuilt rather than taken from layers.
+
+- Serif is Literata. The original face is unidentified.
+- Sans is the system font on iOS, Inter on web and Android.
+- The Essential box is a transparent cutout of the 3x screenshot. Grove, Atelier, Maison, and Heirloom are recolors, labeled “Placeholder tier”.
+- The halo, sparkles, buy-button glass, and tab icons are drawn to match the screenshot, not exported vectors.
 
 ## Popup
 
