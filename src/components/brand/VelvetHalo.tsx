@@ -6,6 +6,27 @@ import { velvet } from '@/theme/velvet';
 
 export type Sparkle = { x: number; y: number; r: number; opacity?: number };
 
+/** `velvet` is the brand's steel-blue light. `festive` is a warm holiday red. */
+export type HaloTone = 'velvet' | 'festive';
+
+const PALETTES: Record<
+  HaloTone,
+  { rim: string; glow: string; bloom: [string, string, string]; fill: [string, string, string, string] }
+> = {
+  velvet: {
+    rim: velvet.ring,
+    glow: velvet.ringGlow,
+    bloom: ['#6F8DC6', '#4E6A9F', '#364F7B'],
+    fill: ['#1E2A42', '#34497A', '#5674AE', '#86A3DC'],
+  },
+  festive: {
+    rim: '#FFC2BC',
+    glow: '#E5333F',
+    bloom: ['#D9303C', '#9E1C2A', '#5A101A'],
+    fill: ['#2A0C12', '#5E1520', '#A8222F', '#EE5560'],
+  },
+};
+
 /**
  * The lit platform the velvet box sits on: a bright elliptical rim with a soft
  * bloom, a faint fill inside it, and an optional glowing orb plus sparkles above.
@@ -21,8 +42,9 @@ export function VelvetHalo({
   ry,
   orb,
   sparkles = [],
-  rim = velvet.ring,
-  glow = velvet.ringGlow,
+  rim: rimProp,
+  glow: glowProp,
+  tone = 'velvet',
 }: {
   width: number;
   height: number;
@@ -34,7 +56,11 @@ export function VelvetHalo({
   sparkles?: Sparkle[];
   rim?: string;
   glow?: string;
+  tone?: HaloTone;
 }) {
+  const p = PALETTES[tone];
+  const rim = rimProp ?? p.rim;
+  const glow = glowProp ?? p.glow;
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const bloom = `bloom${id}`;
   const fill = `fill${id}`;
@@ -47,15 +73,15 @@ export function VelvetHalo({
     <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
       <Defs>
         <RadialGradient id={bloom} cx="50%" cy="50%" rx="50%" ry="50%">
-          <Stop offset="0" stopColor="#6F8DC6" stopOpacity="0.55" />
-          <Stop offset="0.45" stopColor="#4E6A9F" stopOpacity="0.32" />
-          <Stop offset="1" stopColor="#364F7B" stopOpacity="0" />
+          <Stop offset="0" stopColor={p.bloom[0]} stopOpacity="0.55" />
+          <Stop offset="0.45" stopColor={p.bloom[1]} stopOpacity="0.32" />
+          <Stop offset="1" stopColor={p.bloom[2]} stopOpacity="0" />
         </RadialGradient>
         <RadialGradient id={fill} cx="50%" cy="50%" rx="50%" ry="50%">
-          <Stop offset="0" stopColor="#1E2A42" stopOpacity="0.9" />
-          <Stop offset="0.6" stopColor="#34497A" stopOpacity="0.85" />
-          <Stop offset="0.86" stopColor="#5674AE" stopOpacity="0.9" />
-          <Stop offset="1" stopColor="#86A3DC" stopOpacity="0.95" />
+          <Stop offset="0" stopColor={p.fill[0]} stopOpacity="0.9" />
+          <Stop offset="0.6" stopColor={p.fill[1]} stopOpacity="0.85" />
+          <Stop offset="0.86" stopColor={p.fill[2]} stopOpacity="0.9" />
+          <Stop offset="1" stopColor={p.fill[3]} stopOpacity="0.95" />
         </RadialGradient>
         <RadialGradient id={orbFill} cx="50%" cy="50%" rx="50%" ry="50%">
           <Stop offset="0" stopColor="#FFFFFF" stopOpacity="1" />

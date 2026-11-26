@@ -70,4 +70,16 @@ export const popupThemes = {
     ctaBackground: velvet.chip,
     ctaForeground: velvet.text,
   },
+  /** Holiday red: the card, its stage, and the whole screen behind it warm up. */
+  festive: {
+    background: '#1A070C',
+    foreground: '#FFF4F2',
+    muted: '#F0CFCB',
+    accent: '#FFC2BC',
+    ctaBackground: velvet.chip,
+    ctaForeground: velvet.text,
+    stage: ['#12040A', '#2B0A12', '#5A1420', '#33101A', '#1A070C'],
+    border: '#4A1620',
+    ctaTone: 'festive',
+  },
 } as const;

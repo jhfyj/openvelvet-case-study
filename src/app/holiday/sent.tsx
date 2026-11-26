@@ -8,7 +8,8 @@ import { useGiftFlow } from '@/gift/GiftFlowContext';
 import { sans, serif } from '@/theme/type';
 
 export default function GiftSentScreen() {
-  const { selected, schedule, kept, note, reset } = useGiftFlow();
+  const { selected: piece, giftBox, recipient, schedule, kept, note, reset } = useGiftFlow();
+  const selected = giftBox ? { name: recipient ? `${giftBox.name} for ${recipient}` : giftBox.name } : piece;
 
   const title = kept ? 'It stays with you' : schedule ? 'Scheduled' : 'On its way';
   const body = kept

@@ -8,7 +8,7 @@ export const holidayBox = {
   minValue: 22,
   maxValue: 1200,
   bestThisWeek: 84,
-  /** Same cutout slot as the other tiers: 727×554, transparent ground. */
+  /** Same cutout slot as the other tiers: 727×594, transparent ground. */
   image,
   /** Velvet Noel, Rouge Ribbon, Winter Keepsake, Frosted Vault, Ivory Bow. */
   alternates: ['Velvet Noel', 'Rouge Ribbon', 'Winter Keepsake', 'Frosted Vault', 'Ivory Bow'],

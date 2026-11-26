@@ -10,7 +10,16 @@ export type GiftSchedule = {
   label: string;
 };
 
+export type GiftBox = { id: string; name: string; price: number };
+export type Paper = 'ivory' | 'blush' | 'sage' | 'midnight';
+
 type GiftFlowValue = {
+  giftBox: GiftBox | null;
+  setGiftBox: (box: GiftBox) => void;
+  recipient: string;
+  setRecipient: (name: string) => void;
+  paper: Paper;
+  setPaper: (paper: Paper) => void;
   selected: JewelryGift | null;
   note: string;
   schedule: GiftSchedule | null;
@@ -29,9 +38,18 @@ export function GiftFlowProvider({ children }: { children: ReactNode }) {
   const [note, setNote] = useState('');
   const [schedule, setSchedule] = useState<GiftSchedule | null>(null);
   const [kept, setKept] = useState(false);
+  const [giftBox, setGiftBox] = useState<GiftBox | null>(null);
+  const [recipient, setRecipient] = useState('');
+  const [paper, setPaper] = useState<Paper>('ivory');
 
   const value = useMemo(
     () => ({
+      giftBox,
+      setGiftBox,
+      recipient,
+      setRecipient,
+      paper,
+      setPaper,
       selected,
       note,
       schedule,
@@ -45,9 +63,12 @@ export function GiftFlowProvider({ children }: { children: ReactNode }) {
         setNote('');
         setSchedule(null);
         setKept(false);
+        setGiftBox(null);
+        setRecipient('');
+        setPaper('ivory');
       },
     }),
-    [kept, note, schedule, selected],
+    [giftBox, kept, note, paper, recipient, schedule, selected],
   );
 
   return <GiftFlowContext.Provider value={value}>{children}</GiftFlowContext.Provider>;

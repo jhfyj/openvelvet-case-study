@@ -7,7 +7,7 @@ import { holidayBox } from '@/content/holiday-box';
 
 /** Cutout frame shared with the carousel tiers. */
 const ART_W = 727;
-const ART_H = 554;
+const ART_H = 594;
 const ART_ASPECT = ART_H / ART_W;
 
 /** Photographic red velvet box. The whole cutout is shown; nothing is cropped. */

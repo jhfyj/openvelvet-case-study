@@ -47,6 +47,13 @@ export const glossy = {
   border: '#C5DCEC',
 };
 
+/** The same glass pill in holiday red, for the festive popup. */
+export const glossyFestive = {
+  colors: ['#FFD9D4', '#F29A92', '#D9606A', '#A82A39', '#7C1726', '#8A1E2E', '#B23A48'] as const,
+  locations: [0, 0.08, 0.2, 0.48, 0.66, 0.84, 1] as const,
+  sheen: 'rgba(255,196,188,',
+};
+
 /** Background of a full Velvet screen: the dark top, the blue band behind the box, then ink. */
 export const screenGradient = {
   colors: ['#0A0E1A', '#0D1525', '#141F33', '#20304B', '#364F7B', '#172237', '#080C16', '#080C16'] as const,

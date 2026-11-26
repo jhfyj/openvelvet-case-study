@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 
-import { glossy, velvet } from '@/theme/velvet';
+import { glossy, glossyFestive, velvet } from '@/theme/velvet';
 import { sans } from '@/theme/type';
 
 /** The steel-blue glass pill from "Buy for $50". Every primary action uses it. */
@@ -14,6 +14,7 @@ export function GlossyButton({
   testID,
   height = 56,
   style,
+  tone = 'velvet',
 }: {
   label: string;
   onPress?: () => void;
@@ -21,8 +22,12 @@ export function GlossyButton({
   testID?: string;
   height?: number;
   style?: StyleProp<ViewStyle>;
+  /** `festive` is the holiday red version of the same pill. */
+  tone?: 'velvet' | 'festive';
 }) {
   const radius = height / 2;
+  const fill = tone === 'festive' ? glossyFestive : glossy;
+  const sheen = tone === 'festive' ? glossyFestive.sheen : 'rgba(186,214,228,';
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,13 +43,13 @@ export function GlossyButton({
       testID={testID}
     >
       <LinearGradient
-        colors={[...glossy.colors]}
-        locations={[...glossy.locations]}
+        colors={[...fill.colors]}
+        locations={[...fill.locations]}
         style={[styles.glossyFill, { borderRadius: radius }]}
       >
         {/* Side sheen, so the ends read as rounded glass. */}
         <LinearGradient
-          colors={['rgba(186,214,228,0.5)', 'rgba(186,214,228,0)', 'rgba(186,214,228,0)', 'rgba(186,214,228,0.45)']}
+          colors={[`${sheen}0.5)`, `${sheen}0)`, `${sheen}0)`, `${sheen}0.45)`]}
           end={{ x: 1, y: 0.5 }}
           locations={[0, 0.2, 0.8, 1]}
           start={{ x: 0, y: 0.5 }}
@@ -69,23 +74,40 @@ export function ChipButton({
   testID,
   selected,
   style,
+  tone = 'velvet',
+  icon,
 }: {
   label: string;
   onPress?: () => void;
   testID?: string;
   selected?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** `festive` is the red velvet version for the Holiday Box, matching the popover's red close button. */
+  tone?: 'velvet' | 'festive';
+  /** Small glyph after the label, e.g. the up arrow on "Higher drop rates". */
+  icon?: 'up';
 }) {
+  const festive = tone === 'festive';
+  const textColor = festive ? '#FFF4F2' : '#FFFFFF';
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityState={selected != null ? { selected } : undefined}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed, style]}
+      style={({ pressed }) => [
+        styles.chip,
+        selected && styles.chipSelected,
+        festive && styles.chipFestive,
+        pressed && styles.pressed,
+        style,
+      ]}
       testID={testID}
     >
-      <Text style={styles.chipText}>{label}</Text>
+      <View style={styles.chipRow}>
+        <Text style={[styles.chipText, festive && styles.chipTextFestive]}>{label}</Text>
+        {icon === 'up' ? <UpArrowIcon color={textColor} /> : null}
+      </View>
     </Pressable>
   );
 }
@@ -141,6 +163,15 @@ export function CloseIcon({ size = 12, color = '#FFFFFF' }: { size?: number; col
   );
 }
 
+/** Thin up arrow, sized to sit after chip text. */
+export function UpArrowIcon({ size = 12, color = '#FFFFFF' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 12 12">
+      <Path d="M6 10.5 V1.8 M2.4 5.2 L6 1.6 L9.6 5.2" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
 export function BackIcon({ size = 14, color = '#FFFFFF' }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 14 14">
@@ -185,12 +216,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  chipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
   chipSelected: {
     backgroundColor: velvet.chip,
   },
   chipText: {
     ...sans('regular', 16),
     color: '#FFFFFF',
+  },
+  /** Deep red velvet pill with a blush edge and a soft red glow (Holiday Box). */
+  chipFestive: {
+    backgroundColor: 'rgba(120, 18, 32, 0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 176, 170, 0.38)',
+    shadowColor: '#E0303F',
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  chipTextFestive: {
+    color: '#FFF4F2',
   },
   circle: {
     borderWidth: 1,

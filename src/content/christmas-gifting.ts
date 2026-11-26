@@ -7,7 +7,6 @@ import { holidayBox } from './holiday-box';
 export const christmasGifting: PopupConfig = {
   id: 'christmas-gifting',
   variant: 'campaign',
-  eyebrow: 'Holiday drop',
   title: 'New holiday boxes drop',
   body: 'Our gift to you',
   image: {
@@ -15,14 +14,16 @@ export const christmasGifting: PopupConfig = {
     alt: 'Red velvet holiday box tied with a white satin ribbon',
   },
   ambient: 'snow',
+  halo: 'festive',
   cta: {
     label: 'Claim your free box',
     action: 'claim-free-box',
   },
-  theme: { ...popupThemes.frost },
+  theme: { ...popupThemes.festive },
+  // A centered popover, not a sheet: no grab bar and no drag to dismiss.
   dismiss: {
     backdrop: true,
     closeButton: true,
-    swipe: true,
+    swipe: false,
   },
 };

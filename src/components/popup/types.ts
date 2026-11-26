@@ -11,6 +11,19 @@ export type PopupTheme = {
   accent: string;
   ctaBackground: string;
   ctaForeground: string;
+  /** Five-stop top-to-bottom gradient behind the art. */
+  stage?: readonly string[];
+  /** Card outline. */
+  border?: string;
+  /** The dim layer over the app while the popup is open. */
+  scrim?: string;
+  /**
+   * A colored glow that washes over the whole screen as the popup opens, so the
+   * app's atmosphere shifts with the campaign. Three stops, top to bottom.
+   */
+  atmosphere?: readonly string[];
+  /** Color of the main button. Defaults to the steel-blue glass pill. */
+  ctaTone?: 'velvet' | 'festive';
 };
 
 export type PopupImage = {
@@ -60,4 +73,8 @@ export type PopupConfig = {
   variant?: 'standard' | 'campaign';
   /** Extra motion behind the art. */
   ambient?: 'snow' | 'sparkles';
+  /** Jewelry pieces drifting around the art, like the gift box popup. */
+  floatingJewelry?: boolean;
+  /** Color of the lit platform under the art. Defaults to the brand's steel blue. */
+  halo?: 'velvet' | 'festive';
 };

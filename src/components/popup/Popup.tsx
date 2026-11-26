@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -18,7 +19,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CircleButton, CloseIcon, GlossyButton } from '@/components/brand/Controls';
 import { VelvetHalo } from '@/components/brand/VelvetHalo';
-import { Snow } from '@/components/holiday/Snow';
+import { FloatingJewelry, useJewelryOrbit } from '@/components/holiday/FloatingJewelry';
+import { Snowflakes } from '@/components/holiday/Snowflakes';
 import { sans, serif } from '@/theme/type';
 import { popupThemes, spacing } from '@/theme/tokens';
 import { velvet } from '@/theme/velvet';
@@ -46,9 +48,9 @@ const SWIPE_VELOCITY = 900;
 
 /** Art stage inside the card. The box sits on the same lit platform as the home screen. */
 const CARD_W = 340;
-const STAGE_H = 232;
-const ART_W = 196;
-const ART_ASPECT = 554 / 727;
+const STAGE_H = 276;
+const ART_W = 200;
+const ART_ASPECT = 594 / 727;
 
 export type PopupProps = {
   config: PopupConfig;
@@ -156,7 +158,21 @@ export function Popup({ config, visible, exitTicket, onClose, onExited, onCta }:
       ]}
       testID="popup"
     >
-      <Animated.View style={[styles.backdrop, backdropStyle]}>
+      <Animated.View style={[styles.backdrop, { backgroundColor: 'transparent' }, backdropStyle]}>
+        {/* A soft blur of the app behind the popover, then the dim on top of it. */}
+        <BlurView intensity={30} tint="dark" pointerEvents="none" style={StyleSheet.absoluteFill} />
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { backgroundColor: theme.scrim ?? velvet.scrim }]}
+        />
+        {theme.atmosphere ? (
+          <LinearGradient
+            colors={[...theme.atmosphere] as [string, string, ...string[]]}
+            locations={[0, 0.5, 1]}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
         <Pressable
           accessibilityLabel={dismiss.backdrop ? 'Dismiss popup' : undefined}
           accessibilityRole={dismiss.backdrop ? 'button' : undefined}
@@ -167,7 +183,7 @@ export function Popup({ config, visible, exitTicket, onClose, onExited, onCta }:
       </Animated.View>
 
       <GestureDetector gesture={pan}>
-        <Animated.View collapsable={false} style={[styles.card, { backgroundColor: theme.background }, cardStyle]} testID="popup-card">
+        <Animated.View collapsable={false} style={[styles.card, { backgroundColor: theme.background }, theme.border ? { borderColor: theme.border } : null, cardStyle]} testID="popup-card">
           {config.variant === 'campaign' ? (
             <CampaignBody
               config={config}
@@ -208,8 +224,10 @@ function CampaignBody({
   onImageError: () => void;
 }) {
   const artH = ART_W * ART_ASPECT;
-  const artTop = (STAGE_H - artH) / 2 + 6;
+  const artTop = (STAGE_H - artH) / 2 + 10;
   const artBottom = artTop + artH;
+  const ring = { cx: CARD_W / 2, cy: artBottom - 34, rx: 116, ry: 47 };
+  const orbit = useJewelryOrbit();
 
   // The box drops onto its light a beat after the card arrives.
   const artStyle = useAnimatedStyle(() => {
@@ -227,7 +245,11 @@ function CampaignBody({
     <>
       <View style={styles.stage}>
         <LinearGradient
-          colors={['#0A0F1D', '#16233A', '#2C4166', '#1A2840', theme.background]}
+          colors={
+            (theme.stage
+              ? [...theme.stage]
+              : ['#0A0F1D', '#16233A', '#2C4166', '#1A2840', theme.background]) as [string, string, ...string[]]
+          }
           locations={[0, 0.3, 0.62, 0.86, 1]}
           style={StyleSheet.absoluteFill}
         />
@@ -235,11 +257,12 @@ function CampaignBody({
           <VelvetHalo
             width={CARD_W}
             height={STAGE_H}
-            cx={CARD_W / 2}
-            cy={artBottom - 33}
-            rx={114}
-            ry={46}
-            rim={theme.accent}
+            cx={ring.cx}
+            cy={ring.cy}
+            rx={ring.rx}
+            ry={ring.ry}
+            rim={config.halo === 'festive' ? undefined : theme.accent}
+            tone={config.halo ?? 'velvet'}
             orb={config.ambient === 'snow' ? undefined : { x: CARD_W / 2 + 12, y: artTop - 16, r: 24 }}
             sparkles={[
               { x: 30, y: 40, r: 1.4 },
@@ -249,11 +272,7 @@ function CampaignBody({
             ]}
           />
         </Animated.View>
-        {config.ambient === 'snow' ? (
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip]}>
-            <Snow count={18} />
-          </View>
-        ) : null}
+        {config.floatingJewelry ? <FloatingJewelry layer="back" orbit={orbit} progress={progress} ring={ring} /> : null}
         <Animated.View style={[styles.art, { top: artTop, width: ART_W, height: artH }, artStyle]}>
           {config.image && !imageFailed ? (
             <Image
@@ -267,15 +286,19 @@ function CampaignBody({
             <Text style={styles.fallback}>{config.image.alt}</Text>
           ) : null}
         </Animated.View>
+        {config.floatingJewelry ? <FloatingJewelry layer="front" orbit={orbit} progress={progress} ring={ring} /> : null}
         {dismiss.swipe ? <View style={styles.grabber} /> : null}
-        {dismiss.closeButton ? (
-          <CircleButton label="Close" onPress={onClose} size={32} style={styles.close} testID="popup-close">
-            <CloseIcon />
-          </CircleButton>
-        ) : null}
       </View>
 
-      <View style={styles.copy}>
+      {/* Snow over the whole card. This layer sits behind the copy and the button,
+          so flakes falling past the button disappear behind it. */}
+      {config.ambient === 'snow' ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, styles.snowBack]} testID="popup-snow-back">
+          <Snowflakes count={30} />
+        </View>
+      ) : null}
+
+      <View style={[styles.copy, styles.copyLayer]}>
         {config.eyebrow ? (
           <View style={styles.eyebrow}>
             <Text style={styles.eyebrowText}>{config.eyebrow}</Text>
@@ -289,13 +312,30 @@ function CampaignBody({
             onPress={() => onCta?.(config.cta?.action ?? '')}
             height={52}
             style={styles.cta}
+            tone={theme.ctaTone}
             testID="popup-cta"
           />
         ) : null}
-        {!dismiss.closeButton && !dismiss.backdrop && !dismiss.swipe ? null : (
-          <Text style={styles.hint}>{dismiss.swipe ? 'Swipe down to close' : 'Tap outside to close'}</Text>
-        )}
       </View>
+
+      {/* A sparser front layer drifts over everything, so some flakes cross in front of the button. */}
+      {config.ambient === 'snow' ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, styles.snowFront]} testID="popup-snow-front">
+          <Snowflakes count={9} seed={57} />
+        </View>
+      ) : null}
+
+      {dismiss.closeButton ? (
+        <CircleButton
+          label="Close"
+          onPress={onClose}
+          size={34}
+          style={[styles.close, styles.closeLayer, theme.ctaTone === 'festive' ? styles.closeFestive : null]}
+          testID="popup-close"
+        >
+          <CloseIcon color={theme.ctaTone === 'festive' ? '#FFE8E4' : undefined} />
+        </CircleButton>
+      ) : null}
     </>
   );
 }
@@ -365,6 +405,19 @@ const styles = StyleSheet.create({
   clip: {
     overflow: 'hidden',
   },
+  /** Layering inside the card: stage, back snow, copy + button, front snow, close. */
+  snowBack: {
+    zIndex: 1,
+  },
+  copyLayer: {
+    zIndex: 2,
+  },
+  snowFront: {
+    zIndex: 3,
+  },
+  closeLayer: {
+    zIndex: 4,
+  },
   art: {
     position: 'absolute',
     alignSelf: 'center',
@@ -390,10 +443,19 @@ const styles = StyleSheet.create({
     top: 14,
     right: 14,
   },
+  /** Red velvet close button for the holiday popover, matching the Claim button. */
+  closeFestive: {
+    backgroundColor: 'rgba(120, 18, 32, 0.82)',
+    borderColor: 'rgba(255, 176, 170, 0.38)',
+    shadowColor: '#E0303F',
+    shadowOpacity: 0.45,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 0 },
+  },
   copy: {
     paddingHorizontal: 22,
-    paddingTop: 4,
-    paddingBottom: 18,
+    paddingTop: 6,
+    paddingBottom: 22,
     alignItems: 'stretch',
   },
   eyebrow: {

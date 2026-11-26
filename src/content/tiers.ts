@@ -24,6 +24,16 @@ export type BoxTier = {
 
 export const tiers: BoxTier[] = [
   {
+    id: holidayBox.id,
+    name: holidayBox.name,
+    price: holidayBox.price,
+    minValue: holidayBox.minValue,
+    maxValue: holidayBox.maxValue,
+    bestThisWeek: holidayBox.bestThisWeek,
+    image: holidayBox.image,
+    placeholder: false,
+  },
+  {
     id: 'essential',
     name: 'Essential',
     price: 50,
@@ -73,19 +83,9 @@ export const tiers: BoxTier[] = [
     image: heirloom,
     placeholder: true,
   },
-  {
-    id: holidayBox.id,
-    name: holidayBox.name,
-    price: holidayBox.price,
-    minValue: holidayBox.minValue,
-    maxValue: holidayBox.maxValue,
-    bestThisWeek: holidayBox.bestThisWeek,
-    image: holidayBox.image,
-    placeholder: false,
-  },
 ];
 
-/** Essential is the slide on launch, first in the row like the screenshot. Holiday Box is last. */
+/** Essential is the slide on launch. Holiday Box sits just to its left, where Claim in the popup takes you. */
 export const landingTierIndex = Math.max(
   0,
   tiers.findIndex((tier) => tier.id === 'essential'),
