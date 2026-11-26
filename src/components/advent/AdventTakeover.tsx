@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -24,7 +24,7 @@ import { velvet } from '@/theme/velvet';
 import { DropRates } from './Parts';
 import { TiltedCalendar } from './TiltedCalendar';
 
-const STAGE_H = 330;
+const STAGE_H = 400;
 
 /**
  * Launch popup for the advent drop. A full-height sheet: the calendar settles onto its light,
@@ -141,7 +141,7 @@ export function AdventTakeover({
               />
             </Animated.View>
             <Animated.View style={[styles.art, art]}>
-              <TiltedCalendar boxHeight={STAGE_H - 30} tilt={50} turn={-9} width={212} />
+              <TiltedCalendar boxHeight={STAGE_H - 76 - 22 + 6} maxHeight={268} width={260} />
             </Animated.View>
             <View style={styles.grabber} />
             <CircleButton label="Close" onPress={onClose} size={32} style={styles.close} testID="advent-popup-close">
@@ -158,23 +158,26 @@ export function AdventTakeover({
 
             <DropRates compact />
 
-            <GlossyButton
-              disabled={allDone}
-              height={52}
-              label={todayDone ? 'See today’s piece' : `Open Today’s · ${formatDollars(advent.pricePerDay)}`}
-              onPress={onOpenToday}
-              style={styles.primary}
-              testID="open-today"
-            />
-            <Pressable
-              accessibilityRole="button"
-              onPress={onOpenAll}
-              style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
-              testID="open-all"
-            >
-              <Text style={styles.secondaryText}>{allDone ? 'See all 24' : 'Open all 24'}</Text>
-              {allDone ? null : <Text style={styles.secondaryPrice}>{formatDollars(rest)}</Text>}
-            </Pressable>
+            <View style={styles.buttonRow}>
+              <GlossyButton
+                detail={todayDone ? undefined : formatDollars(advent.pricePerDay)}
+                disabled={allDone}
+                height={56}
+                label={todayDone ? 'See today’s' : 'Open Today’s'}
+                onPress={onOpenToday}
+                style={styles.half}
+                testID="open-today"
+              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={onOpenAll}
+                style={({ pressed }) => [styles.secondary, styles.half, pressed && styles.pressed]}
+                testID="open-all"
+              >
+                <Text numberOfLines={1} style={styles.secondaryText}>{allDone ? 'See all 24' : 'Open all 24'}</Text>
+                {allDone ? null : <Text style={styles.secondaryPrice}>{formatDollars(rest)}</Text>}
+              </Pressable>
+            </View>
             <Text style={styles.hint}>
               {formatDollars(advent.pricePerDay)} a drawer, or {formatDollars(advent.priceAllPerDay)} each when you open the rest at once
             </Text>
@@ -264,27 +267,32 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 16,
   },
-  primary: {
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
     marginTop: 16,
   },
+  half: {
+    flex: 1,
+    alignSelf: 'auto',
+  },
   secondary: {
-    marginTop: 10,
-    height: 52,
-    borderRadius: 26,
+    height: 56,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: velvet.chipBorderStrong,
     backgroundColor: velvet.surface,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
   },
   secondaryText: {
-    ...sans('medium', 17),
+    ...sans('medium', 16),
+    lineHeight: 19,
     color: velvet.text,
   },
   secondaryPrice: {
-    ...sans('regular', 15),
+    ...sans('regular', 13),
+    lineHeight: 16,
     color: velvet.accent,
   },
   hint: {

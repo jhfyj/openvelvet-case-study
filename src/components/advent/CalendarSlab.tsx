@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
@@ -15,6 +15,17 @@ import { serif } from '@/theme/type';
 
 import { Jewel } from './Jewel';
 import { DrawerWell, FoilFill, VelvetFill, material } from './Materials';
+
+/** How far the box reaches back, drawn as an offset up and to the right. */
+export type BoxDepth = { dx: number; dy: number };
+
+/** Share of the drawer front's width. Matches the cube in Jen's Figma frame. */
+export function boxDepth(width: number): BoxDepth {
+  return { dx: width * 0.21, dy: width * 0.075 };
+}
+
+/** A drawer pulled all the way out comes this far along the depth. */
+export const PULL = 0.9;
 
 export type SlabGeometry = {
   width: number;
@@ -63,6 +74,8 @@ type SlabProps = {
   shakeDay?: number | null;
   shake?: SharedValue<number>;
   onPressDrawer?: (day: number) => void;
+  /** Set when the slab is the front of a 3D box: drawers pull out toward you along this depth and show their top and side. */
+  depth?: BoxDepth;
 };
 
 /**
@@ -82,6 +95,7 @@ export function CalendarSlab({
   shakeDay = null,
   shake,
   onPressDrawer,
+  depth,
 }: SlabProps) {
   const g = slabGeometry(width);
   const zero = useSharedValue(0);
@@ -91,7 +105,7 @@ export function CalendarSlab({
     pulse.value = withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.sin) }), -1, true);
   }, [pulse]);
 
-  const radius = Math.max(3, width * 0.018);
+  const radius = depth ? 2 : Math.max(3, width * 0.018);
 
   return (
     <View style={[styles.slab, { width: g.width, height: g.height, borderRadius: radius }]}>
@@ -111,6 +125,7 @@ export function CalendarSlab({
           cascade={cascade ?? zero}
           cascadeCount={cascadeDays.length}
           cascadeIndex={cascadeDays.indexOf(drawer.day)}
+          depth={depth}
           compact={!!compact}
           drawer={drawer}
           g={g}
@@ -158,6 +173,7 @@ function DrawerLid({
   shaking,
   pulse,
   onPress,
+  depth,
 }: {
   drawer: AdventDrawer;
   g: SlabGeometry;
@@ -174,6 +190,7 @@ function DrawerLid({
   shaking: boolean;
   pulse: SharedValue<number>;
   onPress?: (day: number) => void;
+  depth?: BoxDepth;
 }) {
   const r = drawerRect(drawer, g);
   const foil = drawer.finish === 'foil';
@@ -188,6 +205,18 @@ function DrawerLid({
       open = Math.max(open, t * AJAR + Math.sin(t * Math.PI) * 0.34);
     }
     const lifted = Math.min(1, open / AJAR);
+    if (depth) {
+      // Front of a box: the drawer comes straight out toward you, down and to the left on screen.
+      return {
+        zIndex: active ? 500 : open > 0 ? 10 + drawer.row * 8 - drawer.col : 1,
+        shadowOpacity: 0.5 * lifted,
+        shadowRadius: 3 + lifted * 5,
+        transform: [
+          { translateX: (shaking ? shake.value : 0) - open * PULL * depth.dx },
+          { translateY: open * PULL * depth.dy },
+        ],
+      };
+    }
     return {
       zIndex: open > 0 ? 10 + drawer.row : 1,
       shadowOpacity: 0.55 * lifted,
@@ -197,6 +226,39 @@ function DrawerLid({
         { translateY: open * travel },
         { scale: 1 + Math.min(open, 0.6) * 0.04 },
       ],
+    };
+  });
+
+  // The drawer's own top and right side, seen once it is pulled out of the box.
+  const openAmount = () => {
+    'worklet';
+    let open = opened ? AJAR : 0;
+    if (active) open = Math.max(open, lid.value * 1.02);
+    if (cascadeIndex >= 0 && cascadeCount > 0) {
+      const t = Math.min(1, Math.max(0, (cascade.value * (cascadeCount + 4) - cascadeIndex) / 4));
+      open = Math.max(open, t * AJAR + Math.sin(t * Math.PI) * 0.34);
+    }
+    return open;
+  };
+  const topSkew = depth ? -Math.atan2(depth.dx, depth.dy) : 0;
+  const sideSkew = depth ? -Math.atan2(depth.dy, depth.dx) : 0;
+  const drawerTop = useAnimatedStyle(() => {
+    if (!depth) return { opacity: 0 };
+    const h = openAmount() * PULL * depth.dy;
+    return {
+      opacity: h > 0.2 ? 1 : 0,
+      height: h,
+      top: -h,
+      transform: [{ translateX: (h * depth.dx) / depth.dy / 2 }, { skewX: `${topSkew}rad` }],
+    };
+  });
+  const drawerSide = useAnimatedStyle(() => {
+    if (!depth) return { opacity: 0 };
+    const w = openAmount() * PULL * depth.dx;
+    return {
+      opacity: w > 0.2 ? 1 : 0,
+      width: w,
+      transform: [{ translateY: -(w * depth.dy) / depth.dx / 2 }, { skewY: `${sideSkew}rad` }],
     };
   });
 
@@ -213,6 +275,16 @@ function DrawerLid({
     <Animated.View style={[styles.lidWrap, { left: r.x, top: r.y, width: r.w, height: r.h }, style]}>
       {today ? (
         <Animated.View pointerEvents="none" style={[styles.todayGlow, glowStyle]} />
+      ) : null}
+      {depth ? (
+        <>
+          <Animated.View pointerEvents="none" style={[styles.drawerTop, drawerTop]}>
+            <VelvetFill colors={['#3A5287', '#2A3F6B', '#21345B']} grainOpacity={0.3} />
+          </Animated.View>
+          <Animated.View pointerEvents="none" style={[styles.drawerSide, { left: r.w, height: r.h }, drawerSide]}>
+            <VelvetFill colors={['#16223F', '#111B33', '#0C142A']} grainOpacity={0.3} />
+          </Animated.View>
+        </>
       ) : null}
       <Pressable
         accessibilityLabel={`Day ${drawer.day}${opened ? ', opened' : locked ? ', locked' : today ? ', today' : ''}`}
@@ -284,6 +356,17 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  drawerTop: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    overflow: 'hidden',
+  },
+  drawerSide: {
+    position: 'absolute',
+    top: 0,
+    overflow: 'hidden',
   },
   lidWrap: {
     position: 'absolute',

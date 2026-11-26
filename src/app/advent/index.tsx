@@ -15,7 +15,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAdvent } from '@/advent/AdventContext';
-import { CalendarSlab, drawerRect, slabGeometry } from '@/components/advent/CalendarSlab';
+import { CalendarBox, boxWidthToFit } from '@/components/advent/CalendarBox';
+import { PULL, boxDepth, drawerRect, slabGeometry } from '@/components/advent/CalendarSlab';
 import { CardStack } from '@/components/advent/CardStack';
 import { DropRates, RarityPill } from '@/components/advent/Parts';
 import { TrayReveal } from '@/components/advent/TrayReveal';
@@ -27,8 +28,8 @@ import { screenGradient, velvet } from '@/theme/velvet';
 
 const FRAME = 393;
 const WEB_STATUS_BAND = 54;
-/** The calendar lies back on the table at this angle until a drawer is opened. */
-const TILT = 26;
+/** As the camera moves in on the pulled drawer it tips forward a little, toward the top-down view. */
+const CAM_TIP = 16;
 /** The open drawer ends a little above center, to leave room for its details. */
 const TRAY_LIFT = 70;
 
@@ -65,10 +66,10 @@ export default function AdventScreen() {
   const camY = useSharedValue(0);
   const camS = useSharedValue(1);
 
-  // Size the calendar so the tilted slab fits the stage.
-  const ratio = slabGeometry(100).height / 100;
-  const slabWidth = Math.round(Math.min(frameWidth - 44, (stage.h - 24) / (ratio * 0.92)));
+  // Size the box so the drawer front, top and side all fit the stage.
+  const slabWidth = boxWidthToFit(frameWidth - 44, stage.h - 30);
   const g = slabGeometry(slabWidth);
+  const depth = boxDepth(slabWidth);
 
   const later = useCallback((ms: number, fn: () => void) => {
     timers.current.push(setTimeout(fn, ms));
@@ -99,8 +100,8 @@ export default function AdventScreen() {
       if (!drawer) return;
       const r = drawerRect(drawer, g);
       const s = Math.min((frameWidth - 64) / r.w, 300 / r.h);
-      camX.set(r.x + r.w / 2 - g.width / 2);
-      camY.set(r.y + r.h / 2 - g.height / 2);
+      camX.set(r.x + r.w / 2 - PULL * depth.dx - g.width / 2);
+      camY.set(r.y + r.h / 2 + PULL * depth.dy - g.height / 2);
       camS.set(s);
 
       setActiveDay(day);
@@ -116,7 +117,7 @@ export default function AdventScreen() {
       info.set(withDelay(2300, withTiming(1, { duration: 420 })));
       later(1500, () => setPhase('tray'));
     },
-    [phase, g, frameWidth, camX, camY, camS, openDay, ui, lid, cam, tray, rise, info, later],
+    [phase, g, depth, frameWidth, camX, camY, camS, openDay, ui, lid, cam, tray, rise, info, later],
   );
 
   const backToCalendar = useCallback(
@@ -194,8 +195,8 @@ export default function AdventScreen() {
         if (drawer && go === 'today') {
           const r = drawerRect(drawer, g);
           const s = Math.min((frameWidth - 64) / r.w, 300 / r.h);
-          camX.set(r.x + r.w / 2 - g.width / 2);
-          camY.set(r.y + r.h / 2 - g.height / 2);
+          camX.set(r.x + r.w / 2 - PULL * depth.dx - g.width / 2);
+          camY.set(r.y + r.h / 2 + PULL * depth.dy - g.height / 2);
           camS.set(s);
           setActiveDay(today);
           ui.set(0);
@@ -248,10 +249,11 @@ export default function AdventScreen() {
       opacity: 1 - tray.value,
       transform: [
         { perspective: 1100 },
-        { translateX: -camX.value * s * c },
-        { translateY: -camY.value * s * c - TRAY_LIFT * c },
+        // At rest the whole box (front, top and side) is centered. Zooming in centers the drawer.
+        { translateX: -camX.value * s * c - (depth.dx / 2) * (1 - c) },
+        { translateY: -camY.value * s * c - TRAY_LIFT * c + (depth.dy / 2) * (1 - c) },
         { scale: s },
-        { rotateX: `${TILT * (1 - c)}deg` },
+        { rotateX: `${CAM_TIP * c}deg` },
       ],
     };
   });
@@ -302,7 +304,7 @@ export default function AdventScreen() {
         >
           <View pointerEvents="box-none" style={styles.centerLayer}>
             <Animated.View style={[{ width: g.width, height: g.height }, camStyle]}>
-              <CalendarSlab
+              <CalendarBox
                 activeDay={activeDay}
                 cascade={cascade}
                 cascadeDays={cascadeDays}
@@ -335,26 +337,30 @@ export default function AdventScreen() {
             <GlossyButton height={52} label="See all 24 pieces" onPress={() => setPhase('summary')} testID="see-all" />
           ) : (
             <>
-              <GlossyButton
-                height={52}
-                label={todayDone ? 'See today’s piece' : `Open Today’s · ${formatDollars(advent.pricePerDay)}`}
-                onPress={() => {
-                  if (todayDone) {
-                    setCardsDay(today);
-                    setPhase('cards');
-                  } else openToday(today);
-                }}
-                testID="open-today"
-              />
-              <Pressable
-                accessibilityRole="button"
-                onPress={startOpenAll}
-                style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
-                testID="open-all"
-              >
-                <Text style={styles.secondaryText}>Open all 24</Text>
-                <Text style={styles.secondaryPrice}>{formatDollars(remainingPrice(opened.size))}</Text>
-              </Pressable>
+              <View style={styles.buttonRow}>
+                <GlossyButton
+                  detail={todayDone ? undefined : formatDollars(advent.pricePerDay)}
+                  height={56}
+                  label={todayDone ? 'See today’s' : 'Open Today’s'}
+                  onPress={() => {
+                    if (todayDone) {
+                      setCardsDay(today);
+                      setPhase('cards');
+                    } else openToday(today);
+                  }}
+                  style={styles.half}
+                  testID="open-today"
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={startOpenAll}
+                  style={({ pressed }) => [styles.secondary, styles.half, pressed && styles.pressed]}
+                  testID="open-all"
+                >
+                  <Text numberOfLines={1} style={styles.secondaryText}>Open all 24</Text>
+                  <Text style={styles.secondaryPrice}>{formatDollars(remainingPrice(opened.size))}</Text>
+                </Pressable>
+              </View>
             </>
           )}
         </Animated.View>
@@ -572,23 +578,31 @@ const styles = StyleSheet.create({
   ratesChip: {
     alignSelf: 'auto',
   },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  half: {
+    flex: 1,
+    alignSelf: 'auto',
+  },
   secondary: {
-    height: 52,
-    borderRadius: 26,
+    height: 56,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: velvet.chipBorderStrong,
     backgroundColor: velvet.surface,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
   },
   secondaryText: {
-    ...sans('medium', 17),
+    ...sans('medium', 16),
+    lineHeight: 19,
     color: velvet.text,
   },
   secondaryPrice: {
-    ...sans('regular', 15),
+    ...sans('regular', 13),
+    lineHeight: 16,
     color: velvet.accent,
   },
   pressed: {

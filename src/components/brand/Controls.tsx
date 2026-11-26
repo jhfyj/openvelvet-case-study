@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+﻿import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
@@ -9,6 +9,7 @@ import { sans } from '@/theme/type';
 /** The steel-blue glass pill from "Buy for $50". Every primary action uses it. */
 export function GlossyButton({
   label,
+  detail,
   onPress,
   disabled,
   testID,
@@ -16,6 +17,8 @@ export function GlossyButton({
   style,
 }: {
   label: string;
+  /** Optional second line, like a price, for buttons that sit side by side. */
+  detail?: string;
   onPress?: () => void;
   disabled?: boolean;
   testID?: string;
@@ -56,7 +59,8 @@ export function GlossyButton({
           locations={[0, 0.3]}
           style={StyleSheet.absoluteFill}
         />
-        <Text style={styles.glossyLabel}>{label}</Text>
+        <Text numberOfLines={1} style={[styles.glossyLabel, detail ? styles.glossyLabelTight : null]}>{label}</Text>
+        {detail ? <Text style={styles.glossyDetail}>{detail}</Text> : null}
       </LinearGradient>
     </Pressable>
   );
@@ -168,6 +172,15 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(20, 40, 56, 0.35)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
+  },
+  glossyLabelTight: {
+    fontSize: 16,
+    lineHeight: 19,
+  },
+  glossyDetail: {
+    ...sans('regular', 13),
+    color: 'rgba(255,255,255,0.82)',
+    lineHeight: 16,
   },
   glossyPressed: {
     opacity: 0.9,
