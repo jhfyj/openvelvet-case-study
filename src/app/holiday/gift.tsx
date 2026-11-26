@@ -60,7 +60,7 @@ export default function ChooseGiftScreen() {
         <Snowflakes count={30} />
         <View style={{ height: topBand }} />
         <View style={styles.header}>
-          <CircleButton label="Back" onPress={() => slide.exit(() => router.back())} size={34} style={styles.back} testID="gift-back">
+          <CircleButton label="Back" onPress={() => slide.exit(() => (router.canGoBack() ? router.back() : router.replace('/' as Href)))} size={34} style={styles.back} testID="gift-back">
             <BackIcon />
           </CircleButton>
           <Text style={styles.title}>Choose a gift</Text>

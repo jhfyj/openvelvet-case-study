@@ -1,23 +1,23 @@
-import { useCallback, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { popUnder, pushUnder, resetUnder } from './pushUnder';
+
 /**
- * Slides a pushed screen in from the right, iOS style, and back out to the right on close.
- * Native builds already get this from the Stack ('slide_from_right'); the web Stack has no
- * screen animations, so on web we play it here.
+ * iOS-style push on web. Native builds already get this from the Stack ('slide_from_right');
+ * the web Stack has no screen animations, so on web we play it here.
  *
- * On a wide browser window the app is a phone-width column in the middle, so the slide happens
- * INSIDE that column (like on a phone): the page enters at the column's right edge, not the
- * browser window's, and nothing outside the column moves. The empty space either side just
- * fades to the new screen's color.
+ * Everything happens inside the phone-width column: the page enters from the column's right edge
+ * and the column clips it, while home underneath drifts left a third and dims (pushUnder).
+ * Nothing outside the column moves or changes.
  *
- * Web uses the browser's own animation engine (Web Animations API) so the slide runs on the
- * compositor and stays smooth even while the new screen is still mounting its snow and images.
+ * Uses the browser's own animation engine (Web Animations API) so it stays smooth while the new
+ * screen is still mounting its snow and images.
  */
 
 const FRAME = 393;
 const IN = { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
-const OUT = { duration: 300, easing: 'cubic-bezier(0.4, 0, 0.6, 1)' };
+const OUT = { duration: 320, easing: 'cubic-bezier(0.4, 0, 0.6, 1)' };
 
 type El = HTMLElement & { animate?: HTMLElement['animate'] };
 
@@ -26,48 +26,50 @@ export function useSlideIn() {
   const web = Platform.OS === 'web';
   const fw = Math.min(width, FRAME);
   const pageRef = useRef<any>(null);
-  const gutterRef = useRef<any>(null);
   const fwRef = useRef(fw);
   fwRef.current = fw;
 
   useLayoutEffect(() => {
     if (!web) return;
-    const page = pageRef.current as unknown as El | null;
-    const gutter = gutterRef.current as unknown as El | null;
+    const page = pageRef.current as El | null;
     page?.animate?.([{ transform: `translateX(${fwRef.current}px)` }, { transform: 'translateX(0px)' }], { ...IN, fill: 'backwards' });
-    gutter?.animate?.([{ opacity: 0 }, { opacity: 1 }], { ...IN, fill: 'backwards' });
+    pushUnder(fwRef.current, IN);
   }, [web]);
 
-  /** Slide out to the right, then run `done` (usually router.back). */
+  // If this page goes away without the Back slide, put home back where it was.
+  useEffect(() => () => resetUnder(), []);
+
+  /** Slide out to the right, then run `done` (usually go back). */
   const exit = useCallback(
     (done: () => void) => {
-      const page = pageRef.current as unknown as El | null;
-      const gutter = gutterRef.current as unknown as El | null;
+      const page = pageRef.current as El | null;
       if (!web || !page?.animate) return done();
-      gutter?.animate?.([{ opacity: 1 }, { opacity: 0 }], { ...OUT, fill: 'forwards' });
+      popUnder(fwRef.current, OUT);
       const a = page.animate([{ transform: 'translateX(0px)' }, { transform: `translateX(${fwRef.current}px)` }], { ...OUT, fill: 'forwards' });
-      a.onfinish = () => done();
+      a.onfinish = () => {
+        try {
+          done();
+        } catch {
+          // Navigation failed: bring the page back instead of leaving a blank screen.
+          a.cancel();
+        }
+      };
     },
     [web],
   );
 
-  return { fw, pageRef, gutterRef, exit };
+  return { fw, pageRef, exit };
 }
 
 export function SlideInScreen({
   slide,
-  backdrop = '#0B0306',
   children,
 }: {
-  slide: { fw: number; pageRef: RefObject<any>; gutterRef: RefObject<any> };
-  /** Color of the space beside the phone column on wide windows. */
-  backdrop?: string;
+  slide: { fw: number; pageRef: RefObject<any> };
   children: ReactNode;
 }) {
   return (
-    <View style={styles.root}>
-      {/* Side gutters (wide windows only): fade, never slide. */}
-      <View pointerEvents="none" ref={slide.gutterRef} style={[StyleSheet.absoluteFill, { backgroundColor: backdrop }]} />
+    <View pointerEvents="box-none" style={styles.root}>
       {/* The phone-width column: clips the page so it enters from the column's own right edge. */}
       <View style={[styles.column, { width: slide.fw }]}>
         <View ref={slide.pageRef} style={styles.page}>
@@ -85,8 +87,8 @@ const styles = StyleSheet.create({
     flex: 1,
     // Soft shadow on the leading edge so the page reads as sliding over home.
     shadowColor: '#000',
-    shadowOpacity: 0.45,
-    shadowRadius: 24,
-    shadowOffset: { width: -8, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    shadowOffset: { width: -6, height: 0 },
   },
 });

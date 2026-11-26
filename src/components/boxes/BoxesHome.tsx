@@ -24,6 +24,7 @@ import { FloorGarland } from '@/components/holiday/FloorGarland';
 const SHOW_PINE = false;
 import { Snowflakes } from '@/components/holiday/Snowflakes';
 import { Tablecloth } from '@/components/holiday/Tablecloth';
+import { registerUnder } from '@/components/holiday/pushUnder';
 import { Popup } from '@/components/popup';
 import { campaigns, type CampaignId } from '@/content';
 import { holidayBox } from '@/content/holiday-box';
@@ -154,7 +155,7 @@ export function BoxesHome() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.frame, { width: frameWidth }]}>
+      <View ref={registerUnder} style={[styles.frame, { width: frameWidth }]}>
         <LinearGradient
           colors={[...screenGradient.colors]}
           locations={[...screenGradient.locations]}
