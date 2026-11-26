@@ -4,7 +4,7 @@ import atelier from '../../assets/home/box-atelier.png';
 import maison from '../../assets/home/box-maison.png';
 import heirloom from '../../assets/home/box-heirloom.png';
 
-import { holidayBox } from './holiday-box';
+import { advent } from './advent';
 
 export type BoxTier = {
   id: string;
@@ -14,9 +14,10 @@ export type BoxTier = {
   minValue: number;
   maxValue: number;
   bestThisWeek: number;
-  image: number;
+  /** Box art. The advent calendar is drawn live instead, so it has none. */
+  image?: number;
   /**
-   * Essential and Holiday Box are real tiers. The others are stand-ins so the
+   * Essential and the Velvet Advent are real tiers. The others are stand-ins so the
    * carousel, dots, and stats can move. Their names, prices, and colors are not final.
    */
   placeholder: boolean;
@@ -74,21 +75,24 @@ export const tiers: BoxTier[] = [
     placeholder: true,
   },
   {
-    id: holidayBox.id,
-    name: holidayBox.name,
-    price: holidayBox.price,
-    minValue: holidayBox.minValue,
-    maxValue: holidayBox.maxValue,
-    bestThisWeek: holidayBox.bestThisWeek,
-    image: holidayBox.image,
+    id: 'advent',
+    name: advent.name,
+    price: advent.pricePerDay,
+    minValue: 44,
+    maxValue: 1000,
+    bestThisWeek: 460,
     placeholder: false,
   },
 ];
 
-/** Essential is the slide on launch, first in the row like the screenshot. Holiday Box is last. */
+/** Essential is the slide on launch, first in the row like the screenshot. The Velvet Advent is last. */
+const requestedTier =
+  typeof window !== 'undefined' ? /[?&]tier=([a-z-]+)/.exec(window.location?.search ?? '')?.[1] : undefined;
+
+/** On web, ?tier=advent lands on another slide, for screenshots. */
 export const landingTierIndex = Math.max(
   0,
-  tiers.findIndex((tier) => tier.id === 'essential'),
+  tiers.findIndex((tier) => tier.id === (requestedTier ?? 'essential')),
 );
 
 export function formatDollars(value: number): string {

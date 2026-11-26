@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CircleButton, CloseIcon, GlossyButton } from '@/components/brand/Controls';
 import { VelvetHalo } from '@/components/brand/VelvetHalo';
-import { Snow } from '@/components/holiday/Snow';
+import { Snow } from '@/components/brand/Snow';
 import { sans, serif } from '@/theme/type';
 import { popupThemes, spacing } from '@/theme/tokens';
 import { velvet } from '@/theme/velvet';

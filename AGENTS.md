@@ -1,5 +1,7 @@
 This is OpenVelvet, a designer-jewelry blind box: open a digital velvet box, reveal a real piece, ship it or sell it back. The app is Expo SDK 58, React Native, and TypeScript.
 
+This is the advent-calendar branch: the Velvet Advent concept only (no holiday gift box, which lives on main). The calendar is in `src/components/advent/` and `src/app/advent/`, its data in `src/content/advent.ts`. On web, `/advent?go=today&still=slide|top|cards` and `/advent?go=all&still=cascade|summary` freeze one moment for screenshots, and `/?tier=advent` lands the carousel on the calendar.
+
 `src/app/index.tsx` is the Boxes home screen, recreated from the measured reference in `src/components/boxes/`. Only the Essential tier is from the screenshot; the other carousel tiers are marked placeholders. The popup in `src/components/popup/` is still a config-driven stub. The bug button and “What’s inside?” open it. Campaign copy lives in `src/content/`. Popup theme placeholders live in `src/theme/tokens.ts`. Serif type is Literata.
 
 Prioritize mobile-first patterns, performance, and cross-platform compatibility.

@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { GiftFlowProvider } from '@/gift/GiftFlowContext';
+import { AdventProvider } from '@/advent/AdventContext';
 
 const screen = '#080C16';
 
@@ -25,7 +25,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <StatusBar style="light" />
         {fontsLoaded ? (
-          <GiftFlowProvider>
+          <AdventProvider>
             <Stack
               screenOptions={{
                 headerShown: false,
@@ -33,7 +33,7 @@ export default function RootLayout() {
                 animation: 'slide_from_right',
               }}
             />
-          </GiftFlowProvider>
+          </AdventProvider>
         ) : (
           <View style={styles.root} />
         )}

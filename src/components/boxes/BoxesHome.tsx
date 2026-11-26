@@ -16,10 +16,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChipButton, CircleButton, GlossyButton, Hairline } from '@/components/brand/Controls';
 import { VelvetHalo } from '@/components/brand/VelvetHalo';
-import { Snow } from '@/components/holiday/Snow';
+import { AdventTakeover } from '@/components/advent/AdventTakeover';
+import { TiltedCalendar } from '@/components/advent/TiltedCalendar';
 import { Popup } from '@/components/popup';
 import { campaigns, type CampaignId } from '@/content';
-import { holidayBox } from '@/content/holiday-box';
 import { formatDollars, landingTierIndex, tiers, type BoxTier } from '@/content/tiers';
 import { sans, serif } from '@/theme/type';
 import { screenGradient, velvet } from '@/theme/velvet';
@@ -82,8 +82,11 @@ export function BoxesHome() {
 
   const [tab, setTab] = useState<TabId>('boxes');
   const [tierIndex, setTierIndex] = useState(landingTierIndex);
-  const [openId, setOpenId] = useState<CampaignId | null>(startsWithPopup ? 'christmas-gifting' : null);
-  const [mountedId, setMountedId] = useState<CampaignId | null>(startsWithPopup ? 'christmas-gifting' : null);
+  const [openId, setOpenId] = useState<CampaignId | null>(null);
+  const [mountedId, setMountedId] = useState<CampaignId | null>(null);
+  // The advent drop is the launch popup on this branch.
+  const [adventOpen, setAdventOpen] = useState(startsWithPopup);
+  const [adventMounted, setAdventMounted] = useState(startsWithPopup);
   const session = useRef(1);
   const [ticket, setTicket] = useState(1);
 
@@ -98,7 +101,13 @@ export function BoxesHome() {
     setOpenId(id);
   };
 
-  const openFromBug = () => openDemo('vault-arrival');
+  const openAdvent = () => {
+    setAdventMounted(true);
+    setAdventOpen(true);
+  };
+  const closeAdvent = () => setAdventOpen(false);
+  const adventExited = useCallback(() => setAdventMounted(false), []);
+  const openFromBug = openAdvent;
 
   const requestClose = () => setOpenId(null);
 
@@ -140,16 +149,28 @@ export function BoxesHome() {
           key={ticket}
           onClose={requestClose}
           onCta={(action) => {
-            if (action === 'claim-free-box') {
-              requestClose();
-              router.push('/holiday' as Href);
-            }
             if (action === 'open-box') {
               requestClose();
             }
           }}
           onExited={handleExited}
           visible={openId != null}
+        />
+      ) : null}
+
+      {adventMounted ? (
+        <AdventTakeover
+          onClose={closeAdvent}
+          onExited={adventExited}
+          onOpenAll={() => {
+            closeAdvent();
+            router.push('/advent?go=all' as Href);
+          }}
+          onOpenToday={() => {
+            closeAdvent();
+            router.push('/advent?go=today' as Href);
+          }}
+          visible={adventOpen}
         />
       ) : null}
     </View>
@@ -206,7 +227,7 @@ function BoxesBody({
         <Stats tier={tier} />
         <BuyRow
           onBug={onBug}
-          onBuy={tier.id === holidayBox.id ? () => router.push('/holiday' as Href) : undefined}
+          onBuy={tier.id === 'advent' ? () => router.push('/advent' as Href) : undefined}
           price={tier.price}
         />
       </View>
@@ -254,7 +275,7 @@ function Hero({
     },
   });
 
-  const isHoliday = tiers[tierIndex]?.id === holidayBox.id;
+  const isAdvent = tiers[tierIndex]?.id === 'advent';
   // The art is centered in the hero. The light is drawn in a box-centered layer
   // with room above and below, so it lines up with the art at any hero height.
   const pad = 150 * scale;
@@ -273,20 +294,13 @@ function Hero({
         cy={boxBottom - RING.aboveBoxBottom * scale}
         rx={RING.rx * scale}
         ry={RING.ry * scale}
-        orb={isHoliday ? undefined : { x: ORB.x * scale, y: boxTop + ORB.dy * scale }}
+        orb={isAdvent ? undefined : { x: ORB.x * scale, y: boxTop + ORB.dy * scale }}
         sparkles={
-          isHoliday
-            ? []
-            : SPARKLES.map((s) => ({ x: s.x * scale, y: boxTop + s.dy * scale, r: s.r, opacity: s.opacity }))
+          SPARKLES.map((s) => ({ x: s.x * scale, y: boxTop + s.dy * scale, r: s.r, opacity: s.opacity }))
         }
       />
         </View>
       </View>
-      {isHoliday ? (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.snowClip]}>
-          <Snow count={16} />
-        </View>
-      ) : null}
       <Animated.ScrollView
         ref={listRef}
         horizontal
@@ -371,12 +385,18 @@ function TierSlide({
   return (
     <View style={[styles.slide, { width: stride, height: slideHeight, paddingBottom: lift * 2 }]}>
       <Animated.View style={style}>
-        <Image
-          accessibilityLabel={tier.placeholder ? `${tier.name} placeholder box` : `${tier.name} velvet box`}
-          contentFit="contain"
-          source={tier.image}
-          style={{ width: boxWidth, height: boxHeight }}
-        />
+        {tier.image != null ? (
+          <Image
+            accessibilityLabel={tier.placeholder ? `${tier.name} placeholder box` : `${tier.name} velvet box`}
+            contentFit="contain"
+            source={tier.image}
+            style={{ width: boxWidth, height: boxHeight }}
+          />
+        ) : (
+          <View accessibilityLabel={`${tier.name}, a velvet advent calendar`} style={{ width: boxWidth, height: boxHeight }}>
+            <TiltedCalendar boxHeight={boxHeight} width={boxWidth * 0.68} />
+          </View>
+        )}
       </Animated.View>
     </View>
   );
@@ -542,9 +562,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'visible',
-  },
-  snowClip: {
-    overflow: 'hidden',
   },
   carousel: {
     flex: 1,
