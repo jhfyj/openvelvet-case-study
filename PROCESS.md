@@ -71,7 +71,6 @@ New holiday boxes drop (popup) > Claim your free box > Holiday Box on the home c
 
 - **Advent calendar:** a strong second idea, but kept separate so the submission tells one story. It's on its own branch.
 - **Floating jewelry around the popup and a pine garland:** too busy. The box and snow carry the moment on their own.
-- **A details modal on "Higher drop rates":** it's a label now, one less tap between people and the box.
 - **A 3D satin ribbon rebuild for the video:** the stop-motion version already read well.
 
 ## Tools
