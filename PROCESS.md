@@ -2,6 +2,8 @@
 
 Design case study by Jennifer Huang, Nov 25 to Dec 1, 2026.
 
+**Figma (case study):** [Open Velvet Feedback](https://www.figma.com/design/wXbuW7hlF1RzOlITT1Hqth/Open-Velvet-Feedback?node-id=33-2)
+
 ## The brief
 
 Design a popup feature on top of the existing OpenVelvet app. There was no fixed vision for it: "a screen that pops up saying there's an event," with Rips, Icybox and Pokemon TCG as loose references. I was told to run with my own ideas.
@@ -12,9 +14,11 @@ My first question was what the popup should lead to. A popup that only announces
 
 ## How the project went
 
+**How I work:** I use Figma for super rough wireframing and concept exploration. Then I use the Figma MCP to go straight into code, where most of the real design happens on a phone-sized screen. I pull from my [design-to-code library](https://github.com/jhfyj/design-to-code), which holds the skills, brand kits, fonts, libraries and references I build with.
+
 1. **Rebuilt the app first.** I had the OV Brand Guidelines but not the codebase, so I had my agent clone the Boxes landing page from existing screenshots. Then I went through it myself and fixed up the interactions so it felt like the real app. Newsreader was the closest open match to the serif in the wordmark, set up so the real font is a one-line swap.
 2. **Explored two concepts.** A Velvet Advent calendar (24 velvet drawers in a bento grid, one piece a day) and a Holiday Box gift. They are separate ideas, so the advent calendar lives on its own `advent-calendar` branch and `main` is the Holiday Box.
-3. **Designed the flow in Figma**, then built each frame in code and kept refining it on a phone-sized screen.
+3. **Wireframed the flow in Figma**, roughly, then took the frames straight into code with the Figma MCP and did the detailed design and refining there.
 4. **Matched the official brand** from the OV Brand Guidelines: the octagon box and a lid that lifts straight off with no hinge.
 5. **Made a motion piece** as the social asset for the launch.
 
