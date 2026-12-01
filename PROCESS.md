@@ -24,7 +24,7 @@ New holiday boxes drop (popup) > Claim your free box > Holiday Box on the home c
 
 ### The popup
 
-- **A popover, not a sheet.** It is centered with no grab bar, so it reads as an event, not a menu. It closes with the X or a tap outside.
+- **A centered card instead of a panel that slides up from the bottom.** Bottom panels usually hold options or settings, so a card floating in the middle of the screen reads more like an announcement. It closes with the X or a tap outside, not a swipe down.
 - **Only the popup turns holiday red.** I first tinted the whole screen behind it, but keeping the app its normal blue makes the popup feel like the special moment.
 - **It shows up 2 seconds after landing** and never stacks on top of another popup.
 - **Staggered load-in.** The red light blooms from the middle of the ring, the box drops in, snow fades in, then the title, the button and the close button.
@@ -44,7 +44,7 @@ New holiday boxes drop (popup) > Claim your free box > Holiday Box on the home c
 - **I reused OpenVelvet's real send flow** (time limit, recipient, send as a link) in holiday red instead of inventing a new one.
 - **One Customize gift screen.** I merged "Choose a gift" and "Your gift is ready": write a note, pick a time limit, then send now or schedule. 7 days is selected by default so both buttons work right away.
 - **Scheduling stops at Dec 25** because the box is limited.
-- **The note is a half sheet** so the gift stays visible above it. The paper is always white. The color dots only change the envelope and the text, and switching colors cross-fades instead of re-running the card animation.
+- **The note opens in a half-height panel** so the gift stays visible above it. The paper is always white. The color dots only change the envelope and the text, and switching colors cross-fades instead of re-running the card animation.
 
 ### Gift sent
 
