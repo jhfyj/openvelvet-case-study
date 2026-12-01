@@ -79,7 +79,9 @@ New holiday boxes drop (popup) > Claim your free box > Holiday Box on the home c
 
 ## Tools
 
-- **Figma:** user flow frames and the OV Brand Guidelines
+- **Figma:** rough wireframes, concept exploration and the OV Brand Guidelines
+- **Figma MCP:** taking frames from Figma straight into code
+- **[design-to-code library](https://github.com/jhfyj/design-to-code):** my own collection of skills, brand kits, fonts, libraries and references
 - **Expo SDK 58, React Native, TypeScript and Expo Router:** the app, running on iOS, Android and web
 - **Reanimated and expo-blur:** motion, springs and background blur
 - **react-native-svg and expo-linear-gradient:** the ring, glows, snowflakes, icons and envelope
