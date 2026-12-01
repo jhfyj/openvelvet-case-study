@@ -8,6 +8,8 @@ Design a popup feature on top of the existing OpenVelvet app. There was no fixed
 
 My first question was what the popup should lead to. A popup that only announces something usually gets dismissed. So I designed the event behind it too: a limited Holiday Box you can claim for free, open or gift.
 
+**Scope:** for any part of the app I didn't design, I assumed it would stay similar to the original screens. So I mostly focused on three things: the popup, the Holiday Box landing, and the gift flow.
+
 ## How the project went
 
 1. **Rebuilt the app first.** I had the OV Brand Guidelines but not the codebase, so I had my agent clone the Boxes landing page from existing screenshots. Then I went through it myself and fixed up the interactions so it felt like the real app. Newsreader was the closest open match to the serif in the wordmark, set up so the real font is a one-line swap.
