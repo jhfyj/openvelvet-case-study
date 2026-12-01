@@ -10,10 +10,10 @@ My first question was what the popup should lead to. A popup that only announces
 
 ## How the project went
 
-1. **Rebuilt the app first.** I didn't have the brand guidelines yet, so I recreated the Boxes home screen from a screenshot, measuring spacing, type and the glowing ring under each box. Newsreader was the closest open match to the serif in the wordmark, set up so the real font is a one-line swap.
+1. **Rebuilt the app first.** I had the OV Brand Guidelines but not the codebase, so I had my agent clone the Boxes landing page from existing screenshots. Then I went through it myself and fixed up the interactions so it felt like the real app. Newsreader was the closest open match to the serif in the wordmark, set up so the real font is a one-line swap.
 2. **Explored two concepts.** A Velvet Advent calendar (24 velvet drawers in a bento grid, one piece a day) and a Holiday Box gift. They are separate ideas, so the advent calendar lives on its own `advent-calendar` branch and `main` is the Holiday Box.
 3. **Designed the flow in Figma**, then built each frame in code and kept refining it on a phone-sized screen.
-4. **Matched the official brand** once I had the OV Brand Guidelines: the octagon box and a lid that lifts straight off with no hinge.
+4. **Matched the official brand** from the OV Brand Guidelines: the octagon box and a lid that lifts straight off with no hinge.
 5. **Made a motion piece** as the social asset for the launch.
 
 ## The flow
