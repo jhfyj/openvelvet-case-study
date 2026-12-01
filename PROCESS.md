@@ -98,4 +98,4 @@ New holiday boxes drop (popup) > Claim your free box > Holiday Box on the home c
 
 ## Run it
 
-See the [README](README.md). In short: `npm install`, then `npx expo start`.
+Try it in the browser at https://openvelvet-case-study.vercel.app/, or run it locally with `npm install`, then `npx expo start` (details in the [README](README.md)).
