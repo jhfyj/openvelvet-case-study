@@ -26,6 +26,7 @@ const SHOW_PINE = false;
 import { Snowflakes } from '@/components/holiday/Snowflakes';
 import { Tablecloth } from '@/components/holiday/Tablecloth';
 import { registerUnder } from '@/components/holiday/pushUnder';
+import { useMouseDragScroll } from '@/components/boxes/useMouseDragScroll';
 import { Popup } from '@/components/popup';
 import { campaigns, type CampaignId } from '@/content';
 import { holidayBox } from '@/content/holiday-box';
@@ -391,7 +392,9 @@ function Hero({
   const scrollX = useSharedValue(landingTierIndex * stride);
   const lastIndex = useSharedValue(landingTierIndex);
   const listRef = useAnimatedRef<Animated.ScrollView>();
-  const drag = useRef({ x: 0, scroll: 0, active: false });
+  const heroRef = useRef<React.ComponentRef<typeof View>>(null);
+  // Laptop: click and drag between boxes (phones scroll natively).
+  useMouseDragScroll({ hostRef: heroRef, stride, count: tiers.length, testID: 'box-carousel' });
   const [heroHeight, setHeroHeight] = useState(0);
 
   const didLand = useRef(false);
@@ -432,7 +435,7 @@ function Hero({
   const boxBottom = pad + boxHeight;
 
   return (
-    <View style={styles.hero} onLayout={(event) => setHeroHeight(event.nativeEvent.layout.height)}>
+    <View ref={heroRef} style={styles.hero} onLayout={(event) => setHeroHeight(event.nativeEvent.layout.height)}>
       <View pointerEvents="none" style={[styles.lightLayer, { paddingBottom: BOX_LIFT * 2 * scale }]}>
         <View style={{ width: frameWidth, height: lightHeight }}>
           <Animated.View
@@ -495,26 +498,6 @@ function Hero({
         snapToAlignment="start"
         snapToInterval={stride}
         style={styles.carousel}
-        {...(Platform.OS === 'web'
-          ? {
-              onPointerDown: (event: { nativeEvent: { pageX: number } }) => {
-                drag.current = { x: event.nativeEvent.pageX, scroll: scrollX.value, active: true };
-              },
-              onPointerMove: (event: { nativeEvent: { pageX: number } }) => {
-                if (!drag.current.active) return;
-                const next = Math.max(0, drag.current.scroll - (event.nativeEvent.pageX - drag.current.x));
-                drag.current.scroll = next;
-                drag.current.x = event.nativeEvent.pageX;
-                scrollTo(listRef, next, 0, false);
-              },
-              onPointerUp: () => {
-                if (!drag.current.active) return;
-                drag.current.active = false;
-                const index = Math.max(0, Math.min(tiers.length - 1, Math.round(drag.current.scroll / stride)));
-                scrollTo(listRef, index * stride, 0, true);
-              },
-            }
-          : {})}
         contentContainerStyle={{ paddingHorizontal: sideInset, alignItems: 'center' }}
         testID="box-carousel"
       >
