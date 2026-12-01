@@ -80,7 +80,7 @@ function buildFlakes(count: number, seed = 0): FlakeSpec[] {
   return out;
 }
 
-export function Snowflakes({ count = 20, seed = 0 }: { count?: number; seed?: number }) {
+export function Snowflakes({ count = 20, seed = 0, paused = false }: { count?: number; seed?: number; paused?: boolean }) {
   const flakes = useMemo(() => buildFlakes(count, seed), [count, seed]);
   const [box, setBox] = useState({ width: 0, height: 0 });
 
@@ -89,15 +89,17 @@ export function Snowflakes({ count = 20, seed = 0 }: { count?: number; seed?: nu
     if (width !== box.width || height !== box.height) setBox({ width, height });
   };
 
+  const FlakeView = Platform.OS === 'web' ? WebFlake : Flake;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={onLayout}>
       {box.height > 0
-        ? flakes.map((flake) => <Flake key={flake.id} flake={flake} width={box.width} height={box.height} />)
+        ? flakes.map((flake) => <FlakeView key={flake.id} flake={flake} width={box.width} height={box.height} paused={paused} />)
         : null}
     </View>
   );
 }
 
+/** Native: the fall runs on the UI thread through Reanimated. */
 function Flake({ flake, width, height }: { flake: FlakeSpec; width: number; height: number }) {
   const fall = useSharedValue(0);
 
@@ -137,29 +139,148 @@ function Flake({ flake, width, height }: { flake: FlakeSpec; width: number; heig
           height: flake.size,
           opacity: flake.opacity,
         },
-        depthBlur(flake),
         style,
       ]}
     >
-      {flake.depth === 'far' ? (
-        <Speck size={flake.size} />
-      ) : (
-        <CrystalArt crystal={flake.crystal} size={flake.size} soft={flake.depth === 'near'} />
-      )}
+      <FlakeArt flake={flake} />
     </Animated.View>
   );
 }
 
 /**
- * Shallow depth of field on web: far specks and the closest crystals go a touch soft,
- * the middle layer stays sharp. Native keeps the soft edges drawn into the art.
+ * Web (Dec 1, lag on phones): the same fall, sway, spin and tumble as CSS animations.
+ * Driving 50+ flakes from JavaScript restyled every flake on every frame, and each had a
+ * blur filter, which is what made the phone stutter. CSS animations run on the compositor:
+ * each flake is painted once and then only moved, so the page stays smooth. The phase is a
+ * negative delay, so every flake is already mid-fall on the first frame, same as before.
  */
-function depthBlur(flake: FlakeSpec) {
-  if (Platform.OS !== 'web') return null;
-  const px = flake.depth === 'far' ? 0.4 + (flake.size > 5 ? 0.8 : 0) : flake.depth === 'near' ? 0.7 : 0;
-  return px ? ({ filter: `blur(${px}px)` } as object) : null;
+function WebFlake({ flake, width, height, paused }: { flake: FlakeSpec; width: number; height: number; paused?: boolean }) {
+  const travel = height + flake.size * 2 + 12;
+  const d = flake.duration;
+  const swayKey = nearest(SWAY_STEPS, Math.abs(flake.sway));
+  const spinKey = nearest(SPIN_STEPS, Math.abs(flake.spin));
+  // Paused (e.g. under a blurred popup): the flakes hold still, so the blur behind the popup
+  // isn't recomputed every frame for snow nobody can see.
+  const anim = (duration: number, delay: number) =>
+    ({
+      animationDuration: `${Math.round(duration)}ms`,
+      animationDelay: `${Math.round(delay)}ms`,
+      animationPlayState: paused ? 'paused' : 'running',
+    }) as object;
+
+  return (
+    // The fall: a column as tall as the whole trip, slid down by its own height.
+    <View
+      style={[
+        webStyles.fall,
+        { left: flake.x * width - flake.size / 2, top: -flake.size - 6, width: flake.size, height: travel },
+        anim(d, -flake.phase * d),
+      ]}
+    >
+      <View
+        style={[
+          webStyles.sway,
+          { width: flake.size, height: flake.size, opacity: flake.opacity },
+          SWAY_ANIMS[swayKey],
+          flake.sway < 0 ? webStyles.swayFlip : null,
+          anim(d / 1.3 / 2, -flake.phase * d),
+        ]}
+      >
+        {flake.depth === 'far' ? (
+          <FlakeArt flake={flake} />
+        ) : (
+          <View
+            style={[
+              webStyles.fill,
+              flake.spin < 0 ? SPIN_ANIMS_CCW[spinKey] : SPIN_ANIMS_CW[spinKey],
+              anim(d, -flake.phase * d),
+            ]}
+          >
+            <View style={[webStyles.fill, webStyles.tumble, anim(d / 1.7 / 2, -flake.phase * d * 0.5)]}>
+              <FlakeArt flake={flake} />
+            </View>
+          </View>
+        )}
+      </View>
+    </View>
+  );
 }
 
+function FlakeArt({ flake }: { flake: FlakeSpec }) {
+  return flake.depth === 'far' ? (
+    <Speck size={flake.size} />
+  ) : (
+    <CrystalArt crystal={flake.crystal} size={flake.size} soft={flake.depth === 'near'} />
+  );
+}
+
+function nearest(steps: readonly number[], v: number) {
+  return steps.reduce((best, s) => (Math.abs(s - v) < Math.abs(best - v) ? s : best), steps[0]);
+}
+
+/** Sway and spin come in a few fixed amounts so the browser only needs a handful of keyframes. */
+const SWAY_STEPS = [4, 6, 8, 11, 14, 18, 22] as const;
+const SPIN_STEPS = [60, 90, 120, 140] as const;
+
+const webBase = { animationIterationCount: 'infinite', willChange: 'transform' } as const;
+
+const SWAY_ANIMS = StyleSheet.create(
+  Object.fromEntries(
+    SWAY_STEPS.map((s) => [
+      s,
+      {
+        ...webBase,
+        animationTimingFunction: 'ease-in-out',
+        animationDirection: 'alternate',
+        animationKeyframes: [{ '0%': { transform: `translateX(${-s}px)` }, '100%': { transform: `translateX(${s}px)` } }],
+      },
+    ]),
+  ) as Record<number, object>,
+) as Record<number, object>;
+
+function spinAnims(sign: 1 | -1) {
+  return StyleSheet.create(
+    Object.fromEntries(
+      SPIN_STEPS.map((s) => [
+        s,
+        {
+          ...webBase,
+          animationTimingFunction: 'linear',
+          animationKeyframes: [{ '0%': { transform: 'rotate(0deg)' }, '100%': { transform: `rotate(${sign * s}deg)` } }],
+        },
+      ]),
+    ) as Record<number, object>,
+  ) as Record<number, object>;
+}
+const SPIN_ANIMS_CW = spinAnims(1);
+const SPIN_ANIMS_CCW = spinAnims(-1);
+
+const webStyles = StyleSheet.create({
+  fall: {
+    position: 'absolute',
+    ...webBase,
+    animationTimingFunction: 'linear',
+    animationKeyframes: [{ '0%': { transform: 'translateY(0%)' }, '100%': { transform: 'translateY(100%)' } }],
+  } as object,
+  sway: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+  },
+  swayFlip: {
+    animationDirection: 'alternate-reverse',
+  } as object,
+  fill: {
+    width: '100%',
+    height: '100%',
+  },
+  tumble: {
+    ...webBase,
+    animationTimingFunction: 'ease-in-out',
+    animationDirection: 'alternate',
+    animationKeyframes: [{ '0%': { transform: 'scaleX(1)' }, '100%': { transform: 'scaleX(0.72)' } }],
+  } as object,
+});
 /** An out-of-focus flake far away: a soft round glow, no hard edge. */
 function Speck({ size }: { size: number }) {
   const id = `speck${useId().replace(/[^a-zA-Z0-9]/g, '')}`;

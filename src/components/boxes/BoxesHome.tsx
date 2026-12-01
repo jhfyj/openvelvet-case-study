@@ -18,6 +18,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { ChipButton, CircleButton, GlossyButton, Hairline } from '@/components/brand/Controls';
 import { BoxReflection } from '@/components/brand/BoxReflection';
+import { SoftShadow } from '@/components/brand/SoftShadow';
 import { VelvetHalo } from '@/components/brand/VelvetHalo';
 import { FloorGarland } from '@/components/holiday/FloorGarland';
 
@@ -167,13 +168,13 @@ export function BoxesHome() {
           style={StyleSheet.absoluteFill}
         />
         {tab === 'boxes' ? (
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, festiveStyle]}>
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, festiveStyle, layer]}>
             <LinearGradient
               colors={[...FESTIVE_SCREEN]}
               locations={[...screenGradient.locations]}
               style={StyleSheet.absoluteFill}
             />
-            <Snowflakes count={40} />
+            <Snowflakes count={40} paused={openId !== null} />
           </Animated.View>
         ) : null}
         <View style={{ height: topBand }} />
@@ -196,8 +197,8 @@ export function BoxesHome() {
         )}
         {tab === 'boxes' ? (
           // Snow in front of everything, so the near flakes drift over the box and the copy.
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.snowFront, festiveStyle]}>
-            <Snowflakes count={16} seed={400} />
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.snowFront, festiveStyle, layer]}>
+            <Snowflakes count={16} paused={openId !== null} seed={400} />
           </Animated.View>
         ) : null}
         <TabBar selected={tab} onSelect={setTab} />
@@ -446,11 +447,12 @@ function Hero({
                 top: boxBottom - RING.aboveBoxBottom * scale - frameWidth * 1.6 * 0.45,
               },
               redLight,
+              layer,
             ]}
           >
             <Tablecloth width={frameWidth * 1.6} tilt={64} />
           </Animated.View>
-          <Animated.View style={[StyleSheet.absoluteFill, blueLight]}>
+          <Animated.View style={[StyleSheet.absoluteFill, blueLight, layer]}>
             <VelvetHalo
               width={frameWidth}
               height={lightHeight}
@@ -462,7 +464,7 @@ function Hero({
               sparkles={SPARKLES.map((s) => ({ x: s.x * scale, y: boxTop + s.dy * scale, r: s.r, opacity: s.opacity }))}
             />
           </Animated.View>
-          <Animated.View style={[StyleSheet.absoluteFill, redLight]}>
+          <Animated.View style={[StyleSheet.absoluteFill, redLight, layer]}>
             <VelvetHalo
               tone="festive"
               width={frameWidth}
@@ -473,7 +475,7 @@ function Hero({
               ry={RING.ry * scale}
             />
           </Animated.View>
-          <Animated.View style={[StyleSheet.absoluteFill, redLight]}>
+          <Animated.View style={[StyleSheet.absoluteFill, redLight, layer]}>
             <FloorGarland
               cx={frameWidth / 2}
               cy={boxBottom - RING.aboveBoxBottom * scale}
@@ -517,7 +519,7 @@ function Hero({
       </Animated.ScrollView>
       {SHOW_PINE ? (
         <View pointerEvents="none" style={[styles.lightLayer, styles.garlandFront, { paddingBottom: BOX_LIFT * 2 * scale }]}>
-          <Animated.View style={[{ width: frameWidth, height: lightHeight }, redLight]}>
+          <Animated.View style={[{ width: frameWidth, height: lightHeight }, redLight, layer]}>
             <FloorGarland
               cx={frameWidth / 2}
               cy={boxBottom - RING.aboveBoxBottom * scale}
@@ -562,7 +564,7 @@ function TierSlide({
 
   return (
     <View style={[styles.slide, { width: stride, height: slideHeight, paddingBottom: lift * 2 }]}>
-      <Animated.View style={style}>
+      <Animated.View style={[style, layer]}>
         {/* The shadows are measured against this box-sized frame. Without it they were measured
             against the full slide width, which is wider than the art, so the pool sat off-center
             and stuck out past the bottom-right corner. */}
@@ -577,25 +579,26 @@ function TierSlide({
           const holiday = tier.id === holidayBox.id;
           return (
           <>
-            <View
-              pointerEvents="none"
-              style={[
-                styles.contactShadow,
-                holiday ? null : styles.contactShadowCool,
-                // Kept inside the flat bottom (creases at about 19% and 81% of the art) so the pool
-                // never pokes out past the bottom corners.
-                { left: boxWidth * 0.2, right: boxWidth * 0.2, bottom: -boxHeight * 0.035, height: boxHeight * 0.11 },
-                softShadow(9),
-              ]}
+            {/* Kept inside the flat bottom (creases at about 19% and 81% of the art) so the pool
+                never pokes out past the bottom corners. Gradients, not blurred blocks, so the
+                carousel doesn't redraw a blur for every box on every frame of a swipe. */}
+            <SoftShadow
+              bottom={-boxHeight * 0.035}
+              color={holiday ? '#0A0004' : '#020612'}
+              height={boxHeight * 0.11}
+              left={boxWidth * 0.2}
+              opacity={holiday ? 0.75 : 0.55}
+              right={boxWidth * 0.2}
+              soft={9}
             />
-            <View
-              pointerEvents="none"
-              style={[
-                styles.contactShadow,
-                styles.contactCore,
-                { left: boxWidth * 0.215, right: boxWidth * 0.215, bottom: boxHeight * 0.005, height: boxHeight * 0.045 },
-                softShadow(3),
-              ]}
+            <SoftShadow
+              bottom={boxHeight * 0.005}
+              color="#000000"
+              height={boxHeight * 0.045}
+              left={boxWidth * 0.215}
+              opacity={0.85}
+              right={boxWidth * 0.215}
+              soft={3}
             />
           </>
           );
@@ -612,10 +615,11 @@ function TierSlide({
   );
 }
 
-/** Blur for the box's contact shadow. Web only; native draws it soft enough at this size. */
-function softShadow(px: number) {
-  return Platform.OS === 'web' ? ({ filter: `blur(${px}px)` } as object) : null;
-}
+/**
+ * Web: give each animated layer its own compositing layer, so the browser paints it once and
+ * then only moves or fades the picture during a swipe instead of repainting it every frame.
+ */
+const layer = Platform.OS === 'web' ? ({ willChange: 'transform, opacity' } as object) : null;
 
 /** Page dots follow the swipe: the white pill stretches and slides between dots as you drag. */
 function Dots({ count, position, festive }: { count: number; position: SharedValue<number>; festive: SharedValue<number> }) {

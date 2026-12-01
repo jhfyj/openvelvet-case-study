@@ -84,7 +84,7 @@ export default function ChooseGiftScreen() {
     <View style={styles.screen}>
       <View style={[styles.frame, { width: fw }]}>
         <LinearGradient colors={[...ROOM]} locations={[...ROOM_AT]} style={StyleSheet.absoluteFill} />
-        <Snowflakes count={30} />
+        <Snowflakes count={30} paused={noteOpen || scheduleOpen || recipientOpen || step === 'sent'} />
         <View style={{ height: topBand }} />
         <View style={styles.header}>
           <CircleButton label="Back" onPress={() => slide.exit(() => (router.canGoBack() ? router.back() : router.replace('/' as Href)))} size={34} style={styles.back} testID="gift-back">

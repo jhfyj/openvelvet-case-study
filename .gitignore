@@ -44,3 +44,6 @@ yarn-error.*
 
 expo-env.d.ts
 # @end expo-cli
+
+# local dev server logs
+.expo-web*.log
