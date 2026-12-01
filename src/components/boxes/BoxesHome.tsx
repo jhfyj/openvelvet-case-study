@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { ChipButton, CircleButton, GlossyButton, Hairline } from '@/components/brand/Controls';
+import { BoxReflection } from '@/components/brand/BoxReflection';
 import { VelvetHalo } from '@/components/brand/VelvetHalo';
 import { FloorGarland } from '@/components/holiday/FloorGarland';
 
@@ -31,6 +32,7 @@ import { holidayBox } from '@/content/holiday-box';
 import { formatDollars, landingTierIndex, tiers, type BoxTier } from '@/content/tiers';
 import { sans, serif } from '@/theme/type';
 import { screenGradient, velvet } from '@/theme/velvet';
+import { RULE as HOLIDAY_RULE } from '@/components/holiday/SendGiftFlow';
 
 import {
   BoxesIcon,
@@ -52,6 +54,8 @@ const HOLIDAY_TIER = tiers[HOLIDAY_INDEX];
 /** "LIMITED TIME · UNTIL 12/25" line above the Holiday Box title: line height + gap to the title (Jen, Nov 26). */
 const EYEBROW_LINE = 15;
 const EYEBROW_GAP = 10;
+/** How far the page dots drop on the Holiday Box so they clear the ring again (Jen, Nov 29). */
+const DOTS_HOLIDAY_DROP = 9;
 
 /** Fade-through: the old version fades out over the first half of the swipe, the new one fades in over the second,
  *  so words and buttons never pile up on each other. The room, ring and dots blend the whole way. */
@@ -286,7 +290,7 @@ function BoxesBody({
     <View style={styles.body}>
       <Hero festive={festive} position={position} frameWidth={frameWidth} focus={focus} tierIndex={tierIndex} onTierIndex={onTierIndex} />
       <View style={styles.copy}>
-        <Dots count={tiers.length} position={position} />
+        <Dots count={tiers.length} position={position} festive={festive} />
         <Animated.View style={[styles.eyebrowWrap, eyebrowStyle]}>
           <Text style={styles.tagEyebrow} testID="holiday-limited-tag">LIMITED TIME  ·  UNTIL 12/25</Text>
         </Animated.View>
@@ -303,8 +307,9 @@ function BoxesBody({
           style={styles.inside}
           centered
           blue={<ChipButton label="What’s inside?" onPress={onInside} testID="whats-inside" />}
-          // Holiday Box: sell the boosted odds instead of the generic "What's inside?".
-          red={<ChipButton label="Higher drop rates" icon="up" onPress={onInside} testID="whats-inside-holiday" tone="festive" />}
+          // Holiday Box: sell the boosted odds instead of the generic "What's inside?". It's a label
+          // only, tapping it opens nothing (Jen, Dec 1).
+          red={<ChipButton label="Higher drop rates" icon="up" testID="whats-inside-holiday" tone="festive" />}
         />
         <Stats blue={blueTier} red={HOLIDAY_TIER} festive={festive} />
         <Crossfade
@@ -316,7 +321,8 @@ function BoxesBody({
             <BuyRow
               holiday
               label={claimed ? 'Open' : undefined}
-              onBuy={() => router.push('/holiday' as Href)}
+              // Open is display only in the case study: tapping it does nothing.
+              onBuy={undefined}
               onBug={onBug}
               onGift={() => router.push('/holiday/gift' as Href)}
               price={HOLIDAY_TIER.price}
@@ -581,6 +587,9 @@ function TierSlide({
         {/* Every box sits on its light: a soft dark pool right under its base, plus a tighter
             contact line where the velvet touches, so it doesn't look pasted on. The Holiday Box
             sits on the cloth, so its pool is warmer and deeper. */}
+        {/* A faint mirror of the box on the polished platform (Jen, Nov 28). Drawn first so the
+            contact shadow still darkens the floor right at the base. */}
+        <BoxReflection source={tier.image} width={boxWidth} height={boxHeight} inset={boxHeight * 0.018} />
         {(() => {
           const holiday = tier.id === holidayBox.id;
           return (
@@ -626,13 +635,17 @@ function softShadow(px: number) {
 }
 
 /** Page dots follow the swipe: the white pill stretches and slides between dots as you drag. */
-function Dots({ count, position }: { count: number; position: SharedValue<number> }) {
+function Dots({ count, position, festive }: { count: number; position: SharedValue<number>; festive: SharedValue<number> }) {
+  // On the Holiday Box the limited-time line takes room from the hero, which pulled the dots up
+  // onto the ring (Jen, Nov 29). Nudge them back down toward their usual spot under the ring.
+  // translateY only, so the box, ring and text below don't shift.
+  const drop = useAnimatedStyle(() => ({ transform: [{ translateY: festive.value * DOTS_HOLIDAY_DROP }] }));
   return (
-    <View style={styles.dots}>
+    <Animated.View style={[styles.dots, drop]}>
       {Array.from({ length: count }, (_, dot) => (
         <Dot key={dot} index={dot} position={position} />
       ))}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -651,7 +664,7 @@ function Dot({ index, position }: { index: number; position: SharedValue<number>
 function Stats({ blue, red, festive }: { blue: BoxTier; red: BoxTier; festive: SharedValue<number> }) {
   return (
     <View style={styles.stats}>
-      <Hairline />
+      <StatsRule festive={festive} />
       <View style={styles.statRow}>
         <View style={styles.statSide}>
           <Text style={styles.statLabel}>Min Value</Text>
@@ -666,9 +679,20 @@ function Stats({ blue, red, festive }: { blue: BoxTier; red: BoxTier; festive: S
           <SwapText festive={festive} style={[styles.statValue, styles.swapRight]} blue={formatDollars(blue.bestThisWeek)} red={formatDollars(red.bestThisWeek)} />
         </View>
       </View>
-      <Hairline />
+      <StatsRule festive={festive} />
     </View>
   );
+}
+
+/**
+ * Divider above/below the stats. Blue on the regular boxes, the holiday flow's solid red on the
+ * Holiday Box (Jen, Dec 1), blending with the swipe like the rest of the room.
+ */
+function StatsRule({ festive }: { festive: SharedValue<number> }) {
+  const tint = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(festive.value, [0, 1], [velvet.hairline, HOLIDAY_RULE]),
+  }));
+  return <Animated.View style={[styles.statsRule, tint]} />;
 }
 
 function SwapText({ blue, red, festive, style }: { blue: string; red: string; festive: SharedValue<number>; style: object }) {
@@ -996,6 +1020,7 @@ const styles = StyleSheet.create({
   inside: {
     marginTop: 16,
   },
+  statsRule: { height: 1 },
   stats: {
     marginTop: 31,
   },

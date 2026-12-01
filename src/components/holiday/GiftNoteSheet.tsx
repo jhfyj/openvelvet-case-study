@@ -88,6 +88,8 @@ export type GiftNote = { design: CardDesign['id']; to: string; message: string }
 
 const FRAME = 393;
 const SHEET_TOP = 63;
+/** Height of the envelope + card area at the top of the sheet (393-wide frame). */
+const CARDS_H = 290;
 
 export function GiftNoteSheet({
   visible,
@@ -114,6 +116,8 @@ export function GiftNoteSheet({
   const progress = useSharedValue(0);
   const dragY = useSharedValue(0);
   const swap = useSharedValue(1);
+  // The design being faded out. The paper never moves: only the ink, foil and envelope cross-fade (Jen, Dec 1).
+  const [prev, setPrev] = useState(pick);
 
   useEffect(() => {
     if (visible) {
@@ -140,9 +144,10 @@ export function GiftNoteSheet({
 
   const choose = (index: number) => {
     if (index === pick) return;
+    setPrev(pick);
     setPick(index);
     swap.value = 0;
-    swap.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) });
+    swap.value = withTiming(1, { duration: 320, easing: Easing.out(Easing.quad) });
   };
 
   const pan = usePanGesture({
@@ -162,7 +167,24 @@ export function GiftNoteSheet({
     },
   });
 
-  const sheetH = height - top;
+  // The sheet hugs its content instead of filling the screen, so more of the gift page shows above it.
+  // Fit (Jen, Nov 28): on a short window the sheet used to grow up over the page header
+  // and run off the bottom. It now always leaves the header (back arrow, title, balance)
+  // showing, and if space is tight the note box and then the card art shrink to fit.
+  const HEADER_KEEP = top + 72;
+  const avail = Math.max(320, height - HEADER_KEEP);
+  const fixedH =
+    12 + // grabber
+    30 + // dots
+    40 + // To
+    12 + // gap
+    20 + 52 + Math.max(insets.bottom, 22); // button
+  const flexH = (CARDS_H + 32 + 24) * k;
+  const NOTE_H = Math.max(84, Math.min(130, avail - fixedH - flexH));
+  const kc = Math.max(0.55 * k, Math.min(k, (avail - fixedH - NOTE_H) / (CARDS_H + 32 + 24)));
+  const cardScale = kc / k;
+  const contentH = fixedH + NOTE_H + (CARDS_H + 32 + 24) * kc;
+  const sheetH = Math.min(avail, Math.round(contentH));
   const backdrop = useAnimatedStyle(() => ({
     opacity: Math.min(1, progress.value) * (1 - Math.min(dragY.value / 600, 0.6)),
   }));
@@ -178,6 +200,7 @@ export function GiftNoteSheet({
   if (!mounted) return null;
 
   const front = cardDesigns[pick];
+  const back = cardDesigns[prev] ?? front;
 
   return (
     <View pointerEvents="box-none" style={styles.overlay} testID="gift-note-sheet">
@@ -187,7 +210,7 @@ export function GiftNoteSheet({
       </Animated.View>
 
       <GestureDetector gesture={pan}>
-        <Animated.View collapsable={false} style={[styles.sheet, { width: sheetW, top, height: sheetH }, sheet]}>
+        <Animated.View collapsable={false} style={[styles.sheet, { width: sheetW, bottom: 0, height: sheetH }, sheet]}>
           <LinearGradient
             colors={['#2A0A12', '#1E070D', '#16050A', '#120409']}
             locations={[0, 0.3, 0.65, 1]}
@@ -196,24 +219,31 @@ export function GiftNoteSheet({
           <View style={styles.grabber} />
 
           {/* Cards, fanned like the Figma frame: back card up and left, the picked one in front. */}
-          <Animated.View style={[{ height: 300 * k }, cardsIn]}>
-            <Envelope
-              design={front}
-              style={{ position: 'absolute', left: 45 * k, top: 68 * k, width: 252 * k, height: 197 * k }}
-              tilt={-4}
-            />
-            <SwapCard k={k} swap={swap}>
-              <CardFace
-                design={front}
-                message={message}
-                style={{ width: 259 * k, height: 200 * k }}
-                tilt={4}
-                to={to}
-              />
-            </SwapCard>
+          <Animated.View style={[{ height: CARDS_H * kc }, cardsIn]}>
+            <View
+              style={{
+                height: CARDS_H * k,
+                transform: [{ translateY: (-CARDS_H * k * (1 - cardScale)) / 2 }, { scale: cardScale }],
+              }}
+            >
+            {/* Envelope: the old color stays underneath while the new one fades in on top. */}
+            <View style={{ position: 'absolute', left: 45 * k, top: 40 * k, width: 252 * k, height: 197 * k }}>
+              <Envelope design={back} style={StyleSheet.absoluteFill} tilt={-4} />
+              <FadeIn swap={swap}>
+                <Envelope design={front} style={StyleSheet.absoluteFill} tilt={-4} />
+              </FadeIn>
+            </View>
+            {/* Card: the white paper holds still. The old ink sits under, the new ink fades over it. */}
+            <View style={{ position: 'absolute', left: 116 * k, top: 87 * k, width: 259 * k, height: 200 * k }}>
+              <CardFace design={back} message={message} style={StyleSheet.absoluteFill} tilt={4} to={to} />
+              <FadeIn swap={swap}>
+                <CardFace design={front} message={message} style={StyleSheet.absoluteFill} tilt={4} to={to} />
+              </FadeIn>
+            </View>
+            </View>
           </Animated.View>
 
-          <View style={[styles.dots, { marginTop: 42 * k }]}>
+          <View style={[styles.dots, { marginTop: 32 * kc }]}>
             {cardDesigns.map((d, i) => (
               <Pressable
                 accessibilityLabel={`${d.greeting} card`}
@@ -230,7 +260,7 @@ export function GiftNoteSheet({
             ))}
           </View>
 
-          <View style={[styles.fields, { paddingHorizontal: 52 * k, marginTop: 27 * k }]}>
+          <View style={[styles.fields, { paddingHorizontal: 52 * k, marginTop: 24 * kc }]}>
             <View style={[styles.field, { height: 40 }]}>
               <Text style={styles.fieldLabel}>To</Text>
               <TextInput
@@ -242,7 +272,7 @@ export function GiftNoteSheet({
                 value={to}
               />
             </View>
-            <View style={[styles.field, styles.noteField, { height: 200 * Math.min(1, k + 0.05), marginTop: 15 }]}>
+            <View style={[styles.field, styles.noteField, { height: NOTE_H, marginTop: 12 }]}>
               <TextInput
                 maxLength={280}
                 multiline
@@ -276,16 +306,10 @@ export function GiftNoteSheet({
   );
 }
 
-/** The front card slides in from the right and lands tilted when a new design is picked. */
-function SwapCard({ k, swap, children }: { k: number; swap: { value: number }; children: React.ReactNode }) {
-  const style = useAnimatedStyle(() => {
-    const t = swap.value;
-    return {
-      opacity: 0.2 + t * 0.8,
-      transform: [{ translateX: (1 - t) * 60 }, { translateY: (1 - t) * -10 }, { rotate: `${(1 - t) * 6}deg` }],
-    };
-  });
-  return <Animated.View style={[{ position: 'absolute', left: 116 * k, top: 115 * k }, style]}>{children}</Animated.View>;
+/** Cross-fades a layer in when a new design is picked. Nothing slides or rotates, so the paper stays put. */
+function FadeIn({ swap, children }: { swap: { value: number }; children: React.ReactNode }) {
+  const style = useAnimatedStyle(() => ({ opacity: swap.value }));
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>{children}</Animated.View>;
 }
 
 /** One holiday card: velvet-toned face, a thin foil frame, a serif greeting, and the wordmark. */

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 
+import { BoxReflection } from '@/components/brand/BoxReflection';
 import { VelvetHalo } from '@/components/brand/VelvetHalo';
 import { holidayBox } from '@/content/holiday-box';
 
@@ -56,6 +57,7 @@ export function HolidayScene({ maxBoxWidth = 236 }: { maxBoxWidth?: number }) {
             rim="#DDEBFF"
           />
           <View style={[styles.box, { top: boxTop, left: (frame.width - boxW) / 2 }]}>
+            <BoxReflection source={holidayBox.image} width={boxW} height={boxH} inset={boxH * 0.018} />
             <RibbonGift width={boxW} />
           </View>
         </>

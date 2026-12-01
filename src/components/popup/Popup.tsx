@@ -11,6 +11,7 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withTiming,
   type SharedValue,
   type WithTimingConfig,
@@ -18,6 +19,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CircleButton, CloseIcon, GlossyButton } from '@/components/brand/Controls';
+import { BoxReflection } from '@/components/brand/BoxReflection';
 import { VelvetHalo } from '@/components/brand/VelvetHalo';
 import { FloatingJewelry, useJewelryOrbit } from '@/components/holiday/FloatingJewelry';
 import { Snowflakes } from '@/components/holiday/Snowflakes';
@@ -51,6 +53,30 @@ const CARD_W = 340;
 const STAGE_H = 276;
 const ART_W = 200;
 const ART_ASPECT = 594 / 727;
+
+/** Load-in timeline helpers. `seg` maps the shared 0..1 timeline onto one piece's window. */
+function seg(v: number, a: number, b: number) {
+  'worklet';
+  return Math.min(1, Math.max(0, (v - a) / (b - a)));
+}
+/** Ease out (cubic). */
+function ease(t: number) {
+  'worklet';
+  return 1 - Math.pow(1 - t, 3);
+}
+/** Ease out with a small overshoot, so the box and buttons settle instead of stopping dead. */
+function settle(t: number) {
+  'worklet';
+  const c = 1.45;
+  const u = t - 1;
+  return 1 + (c + 1) * u * u * u + c * u * u;
+}
+/** Fade in while rising a few points. */
+function rise(t: number, dy: number) {
+  'worklet';
+  const e = ease(t);
+  return { opacity: e, transform: [{ translateY: (1 - e) * dy }] };
+}
 
 export type PopupProps = {
   config: PopupConfig;
@@ -229,17 +255,46 @@ function CampaignBody({
   const ring = { cx: CARD_W / 2, cy: artBottom - 34, rx: 116, ry: 47 };
   const orbit = useJewelryOrbit();
 
-  // The box drops onto its light a beat after the card arrives.
-  const artStyle = useAnimatedStyle(() => {
-    const t = interpolate(progress.value, [0.25, 1], [0, 1], 'clamp');
+  // Load-in (Jen, Nov 28): when the popover first appears, its pieces arrive one after
+  // another on their own timeline instead of all at once with the card. The light blooms
+  // open, the box drops onto it and settles, the snow starts, then the title, the line
+  // under it, the Claim button and finally the close button. About 1.8s in all.
+  const intro = useSharedValue(0);
+  useEffect(() => {
+    intro.value = withDelay(60, withTiming(1, { duration: 1800, easing: Easing.linear }));
+    return () => cancelAnimation(intro);
+  }, [intro]);
+
+  // The light starts as a point at the middle of the ring and grows outward to full size
+  // (Jen, Nov 28). Scaled about the ring's center: the shift keeps that point fixed
+  // without relying on transform-origin.
+  const ringShift = ring.cy - STAGE_H / 2;
+  const lightStyle = useAnimatedStyle(() => {
+    const t = ease(seg(intro.value, 0, 0.42));
+    const s = 0.02 + 0.98 * t;
     return {
-      opacity: t,
-      transform: [{ translateY: (1 - t) * -18 }, { scale: 0.9 + t * 0.1 }],
+      opacity: ease(seg(intro.value, 0, 0.12)),
+      transform: [{ translateY: ringShift * (1 - s) }, { scale: s }],
     };
   });
-  const lightStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0.1, 0.8], [0, 1], 'clamp'),
-  }));
+  const artStyle = useAnimatedStyle(() => {
+    const t = seg(intro.value, 0.2, 0.56);
+    return {
+      opacity: ease(seg(intro.value, 0.2, 0.36)),
+      transform: [{ translateY: (1 - settle(t)) * -30 }, { scale: 0.9 + ease(t) * 0.1 }],
+    };
+  });
+  const snowStyle = useAnimatedStyle(() => ({ opacity: ease(seg(intro.value, 0.34, 0.85)) }));
+  const titleStyle = useAnimatedStyle(() => rise(seg(intro.value, 0.42, 0.68), 14));
+  const bodyStyle = useAnimatedStyle(() => rise(seg(intro.value, 0.5, 0.76), 12));
+  const ctaStyle = useAnimatedStyle(() => {
+    const t = seg(intro.value, 0.58, 0.86);
+    return { opacity: ease(t), transform: [{ translateY: (1 - ease(t)) * 16 }, { scale: 0.95 + settle(t) * 0.05 }] };
+  });
+  const closeStyle = useAnimatedStyle(() => {
+    const t = seg(intro.value, 0.72, 0.95);
+    return { opacity: ease(t), transform: [{ scale: 0.55 + settle(t) * 0.45 }] };
+  });
 
   return (
     <>
@@ -253,7 +308,10 @@ function CampaignBody({
           locations={[0, 0.3, 0.62, 0.86, 1]}
           style={StyleSheet.absoluteFill}
         />
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, lightStyle]}>
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, lightStyle]}
+        >
           <VelvetHalo
             width={CARD_W}
             height={STAGE_H}
@@ -272,8 +330,18 @@ function CampaignBody({
             ]}
           />
         </Animated.View>
+        {/* Soft fade where the stage meets the copy, so the glow melts out instead of
+            stopping at a hard line. */}
+        <LinearGradient
+          colors={['transparent', (theme.stage ? theme.stage[theme.stage.length - 1] : theme.background) as string]}
+          pointerEvents="none"
+          style={styles.stageFade}
+        />
         {config.floatingJewelry ? <FloatingJewelry layer="back" orbit={orbit} progress={progress} ring={ring} /> : null}
         <Animated.View style={[styles.art, { top: artTop, width: ART_W, height: artH }, artStyle]}>
+          {config.image && !imageFailed ? (
+            <BoxReflection source={config.image.source} width={ART_W} height={artH} inset={artH * 0.018} />
+          ) : null}
           {config.image && !imageFailed ? (
             <Image
               accessibilityLabel={config.image.alt}
@@ -293,48 +361,55 @@ function CampaignBody({
       {/* Snow over the whole card. This layer sits behind the copy and the button,
           so flakes falling past the button disappear behind it. */}
       {config.ambient === 'snow' ? (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, styles.snowBack]} testID="popup-snow-back">
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, styles.snowBack, snowStyle]} testID="popup-snow-back">
           <Snowflakes count={30} />
-        </View>
+        </Animated.View>
       ) : null}
 
       <View style={[styles.copy, styles.copyLayer]}>
-        {config.eyebrow ? (
-          <View style={styles.eyebrow}>
-            <Text style={styles.eyebrowText}>{config.eyebrow}</Text>
-          </View>
-        ) : null}
-        <Text style={[styles.title, { color: theme.foreground }]}>{config.title}</Text>
-        <Text style={[styles.body, { color: theme.muted }]}>{config.body}</Text>
+        <Animated.View style={titleStyle}>
+          {config.eyebrow ? (
+            <View style={styles.eyebrow}>
+              <Text style={styles.eyebrowText}>{config.eyebrow}</Text>
+            </View>
+          ) : null}
+          <Text style={[styles.title, { color: theme.foreground }]}>{config.title}</Text>
+        </Animated.View>
+        <Animated.View style={bodyStyle}>
+          <Text style={[styles.body, { color: theme.muted }]}>{config.body}</Text>
+        </Animated.View>
         {config.cta ? (
-          <GlossyButton
-            label={config.cta.label}
-            onPress={() => onCta?.(config.cta?.action ?? '')}
-            height={52}
-            style={styles.cta}
-            tone={theme.ctaTone}
-            testID="popup-cta"
-          />
+          <Animated.View style={[styles.cta, ctaStyle]}>
+            <GlossyButton
+              label={config.cta.label}
+              onPress={() => onCta?.(config.cta?.action ?? '')}
+              height={52}
+              tone={theme.ctaTone}
+              testID="popup-cta"
+            />
+          </Animated.View>
         ) : null}
       </View>
 
       {/* A sparser front layer drifts over everything, so some flakes cross in front of the button. */}
       {config.ambient === 'snow' ? (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, styles.snowFront]} testID="popup-snow-front">
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, styles.snowFront, snowStyle]} testID="popup-snow-front">
           <Snowflakes count={9} seed={57} />
-        </View>
+        </Animated.View>
       ) : null}
 
       {dismiss.closeButton ? (
-        <CircleButton
-          label="Close"
-          onPress={onClose}
-          size={34}
-          style={[styles.close, styles.closeLayer, theme.ctaTone === 'festive' ? styles.closeFestive : null]}
-          testID="popup-close"
-        >
-          <CloseIcon color={theme.ctaTone === 'festive' ? '#FFE8E4' : undefined} />
-        </CircleButton>
+        <Animated.View style={[styles.close, styles.closeLayer, closeStyle]}>
+          <CircleButton
+            label="Close"
+            onPress={onClose}
+            size={34}
+            style={theme.ctaTone === 'festive' ? styles.closeFestive : null}
+            testID="popup-close"
+          >
+            <CloseIcon color={theme.ctaTone === 'festive' ? '#FFE8E4' : undefined} />
+          </CircleButton>
+        </Animated.View>
       ) : null}
     </>
   );
@@ -401,6 +476,13 @@ const styles = StyleSheet.create({
   stage: {
     height: STAGE_H,
     overflow: 'hidden',
+  },
+  stageFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 30,
   },
   clip: {
     overflow: 'hidden',

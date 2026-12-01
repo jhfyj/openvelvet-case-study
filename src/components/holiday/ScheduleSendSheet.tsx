@@ -40,10 +40,19 @@ function daysInMonth(year: number, month: number) {
   return new Date(year, month, 0).getDate();
 }
 
+/** The Holiday Box is only on sale until 12/25 (Jen, Dec 1): nothing can be scheduled past Christmas Day. */
+const LAST = { year: 2026, month: 12, day: 25 };
+
 function isPast(year: number, month: number, day: number) {
   if (year !== TODAY.year) return year < TODAY.year;
   if (month !== TODAY.month) return month < TODAY.month;
   return day < TODAY.day;
+}
+
+function isAfterLast(year: number, month: number, day: number) {
+  if (year !== LAST.year) return year > LAST.year;
+  if (month !== LAST.month) return month > LAST.month;
+  return day > LAST.day;
 }
 
 function holidayName(month: number, day: number) {
@@ -161,6 +170,7 @@ export function ScheduleSendSheet({
     setDay(null);
   };
   const canGoBack = year > TODAY.year || (year === TODAY.year && month > TODAY.month);
+  const canGoNext = year < LAST.year || (year === LAST.year && month < LAST.month);
 
   const blanks = new Date(year, month - 1, 1).getDay();
   const count = daysInMonth(year, month);
@@ -218,7 +228,14 @@ export function ScheduleSendSheet({
               <Text style={styles.monthLabel}>
                 {MONTHS[month - 1]} {year}
               </Text>
-              <Pressable accessibilityLabel="Next month" accessibilityRole="button" hitSlop={8} onPress={() => shift(1)} style={styles.chev}>
+              <Pressable
+                accessibilityLabel="Next month"
+                accessibilityRole="button"
+                disabled={!canGoNext}
+                hitSlop={8}
+                onPress={() => shift(1)}
+                style={[styles.chev, !canGoNext && styles.disabled]}
+              >
                 <Chevron dir="right" />
               </Pressable>
             </View>
@@ -233,7 +250,8 @@ export function ScheduleSendSheet({
             <View style={styles.grid}>
               {cells.map((value, i) => {
                 if (value == null) return <View key={i} style={styles.cell} />;
-                const past = isPast(year, month, value);
+                // Past days and anything after Christmas Day look and act the same: greyed out, not tappable.
+                const past = isPast(year, month, value) || isAfterLast(year, month, value);
                 const selected = value === day;
                 const isToday = year === TODAY.year && month === TODAY.month && value === TODAY.day;
                 const special = holidayName(month, value) != null && month === 12 && (value === 24 || value === 25);

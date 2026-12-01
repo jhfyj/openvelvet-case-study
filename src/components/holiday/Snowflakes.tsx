@@ -5,7 +5,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
-  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Line, Polygon, RadialGradient, Stop } from 'react-native-svg';
@@ -30,7 +29,8 @@ type FlakeSpec = {
   x: number;
   size: number;
   duration: number;
-  delay: number;
+  /** 0 to 1: where in its fall this flake is at time zero. Spread evenly per layer. */
+  phase: number;
   sway: number;
   spin: number;
   opacity: number;
@@ -51,6 +51,10 @@ function buildFlakes(count: number, seed = 0): FlakeSpec[] {
   const out: FlakeSpec[] = [];
   let id = 0;
   const push = (depth: Depth, n: number) => {
+    // Golden-ratio steps give each layer an even but random-looking spread of heights,
+    // so no two flakes bunch up and no gap opens. A different start per layer and seed
+    // keeps the layers from lining up with each other.
+    const phase0 = rand(seed + (depth === 'far' ? 11 : depth === 'mid' ? 23 : 37));
     for (let i = 0; i < n; i++, id++) {
       const r1 = rand(id + 1 + seed);
       const r2 = rand(id + 101 + seed);
@@ -63,7 +67,7 @@ function buildFlakes(count: number, seed = 0): FlakeSpec[] {
         x: (i + r1 * 0.8) / n,
         size: depth === 'far' ? 2 + r2 * 3.5 : depth === 'mid' ? 8 + r2 * 4 : 14 + r2 * 5,
         duration: depth === 'far' ? 10500 + r4 * 3500 : depth === 'mid' ? 7600 + r4 * 2200 : 5600 + r4 * 1400,
-        delay: Math.round(r2 * (depth === 'far' ? 9000 : 7000)),
+        phase: (phase0 + i * 0.6180339887 + (r4 - 0.5) * (0.35 / Math.max(1, n))) % 1,
         sway: (r1 > 0.5 ? 1 : -1) * (depth === 'far' ? 4 + r3 * 4 : depth === 'mid' ? 8 + r3 * 8 : 14 + r3 * 10),
         spin: (r4 > 0.5 ? 1 : -1) * (depth === 'far' ? 0 : 50 + r1 * 90),
         opacity: depth === 'far' ? 0.4 + r3 * 0.35 : depth === 'mid' ? 0.7 + r3 * 0.2 : 0.85 + r3 * 0.15,
@@ -98,24 +102,19 @@ function Flake({ flake, width, height }: { flake: FlakeSpec; width: number; heig
   const fall = useSharedValue(0);
 
   useEffect(() => {
-    // Start each flake part way through its fall so the stage is already snowing on open.
-    const start = (flake.delay % flake.duration) / flake.duration;
-    const linear = Easing.linear;
-    fall.value = start;
-    fall.value = withSequence(
-      withTiming(1, { duration: flake.duration * (1 - start), easing: linear }),
-      withRepeat(
-        withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: flake.duration, easing: linear })),
-        -1,
-        false,
-      ),
-    );
-  }, [fall, flake.delay, flake.duration]);
+    // One steady 0 to 1 loop per flake. Its position is this loop plus a fixed phase, so
+    // even before the loop starts (first frames on load) every flake is already spread
+    // across the height. Nothing has to be handed a start value, so they can never all
+    // drop from the top together.
+    fall.value = 0;
+    fall.value = withRepeat(withTiming(1, { duration: flake.duration, easing: Easing.linear }), -1, false);
+  }, [fall, flake.duration]);
 
   const travel = height + flake.size * 2 + 12;
+  const phase = flake.phase;
 
   const style = useAnimatedStyle(() => {
-    const t = fall.value;
+    const t = (fall.value + phase) % 1;
     const angle = t * Math.PI * 2;
     return {
       transform: [

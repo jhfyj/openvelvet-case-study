@@ -228,11 +228,9 @@ const styles = StyleSheet.create({
     ...sans('regular', 16),
     color: '#FFFFFF',
   },
-  /** Deep red velvet pill with a blush edge and a soft red glow (Holiday Box). */
+  /** Deep red velvet pill with a soft red glow (Holiday Box). No outline, like the other pills (Jen, Dec 1). */
   chipFestive: {
     backgroundColor: 'rgba(120, 18, 32, 0.82)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 176, 170, 0.38)',
     shadowColor: '#E0303F',
     shadowOpacity: 0.4,
     shadowRadius: 10,
